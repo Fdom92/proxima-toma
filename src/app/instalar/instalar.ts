@@ -94,57 +94,81 @@ export class PtNotasApp {
   }
 }
 
+/** Cómo instalarla en este móvil, paso a paso. */
+@Component({
+  selector: 'pt-pasos-instalar',
+  host: { class: 'cuerpo' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (instalacion.apple) {
+      <ol class="pasos-instalar">
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 9H6v11h12V9h-2M12 14V3M8.500 6.500L12 3l3.500 3.500" />
+          </svg>
+          <span>En Safari, toca <b>Compartir</b>. Si no lo ves, está dentro del botón de los tres puntos.</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="4" />
+            <path d="M12 8v8M8 12h8" />
+          </svg>
+          <span>Baja y elige <b>Añadir a pantalla de inicio</b>.</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500" /></svg>
+          <span>Toca <b>Añadir</b>, sal de Safari y ábrela desde su icono.</span>
+        </li>
+      </ol>
+      <p class="aviso">{{ aviso() }}</p>
+      <small>¿No te salen esas opciones? Abre esta página en Safari.</small>
+    } @else if (instalacion.peticion()) {
+      <p>Se abre como una app más, también sin conexión. Busca después su icono en el móvil.</p>
+      <button type="button" class="principal" (click)="instalacion.instalar()">Instalar</button>
+    } @else {
+      <ol class="pasos-instalar">
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v.01M12 12v.01M12 19v.01" /></svg>
+          <span>Abre el menú del navegador, el de los <b>tres puntos</b>.</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14" /></svg>
+          <span>Elige <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>.</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500" /></svg>
+          <span>Confirma y ábrela desde su icono.</span>
+        </li>
+      </ol>
+      <small>¿No te salen esas opciones? Abre esta página en Chrome.</small>
+    }
+  `,
+})
+export class PtPasosInstalar {
+  protected readonly instalacion = inject(Instalacion);
+  private readonly estado = inject(Estado);
+  protected readonly aviso = computed(() =>
+    this.estado.medicinas().length || this.estado.temperaturas().length
+      ? 'En iPhone, la app instalada puede empezar vacía, sin lo que ya has apuntado en Safari. Guarda antes una copia en el historial e impórtala en la app instalada.'
+      : 'Instálala antes de apuntar nada: en iPhone, lo que apuntes en Safari puede no salir en la app instalada.',
+  );
+}
+
 @Component({
   selector: 'pt-instalar',
-  imports: [Hoja],
+  imports: [Hoja, PtPasosInstalar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pt-hoja titulo="Instalar la app" (cerrar)="cerrar.emit()">
-      <div class="cuerpo">
-        @if (instalacion.apple) {
-          <ol class="pasos-instalar">
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M8 9H6v11h12V9h-2M12 14V3M8.500 6.500L12 3l3.500 3.500" />
-              </svg>
-              <span>En Safari, toca <b>Compartir</b>. Si no lo ves, está dentro del botón de los tres puntos.</span>
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="4" y="4" width="16" height="16" rx="4" />
-                <path d="M12 8v8M8 12h8" />
-              </svg>
-              <span>Baja y elige <b>Añadir a pantalla de inicio</b>.</span>
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500" /></svg>
-              <span>Toca <b>Añadir</b> y ábrela desde su icono.</span>
-            </li>
-          </ol>
-          <p class="aviso">
-            En iPhone, la app instalada puede empezar vacía, sin lo que ya has apuntado en Safari. Si tienes datos,
-            guarda antes una copia en el historial e impórtala en la app instalada.
-          </p>
-        } @else if (instalacion.peticion()) {
-          <p>Se abre como una app más, también sin conexión. Tus datos siguen siendo los mismos.</p>
-          <button type="button" class="principal" (click)="instalar()">Instalar</button>
-        } @else {
-          <p>
-            Abre el menú del navegador (los tres puntos) y elige <b>Instalar app</b> o
-            <b>Añadir a pantalla de inicio</b>.
-          </p>
-          <p>Si no aparece, prueba con Chrome.</p>
-        }
-      </div>
+      @if (instalacion.instalada()) {
+        <p>Ya está instalada. Ábrela desde su icono.</p>
+      } @else {
+        <pt-pasos-instalar />
+      }
     </pt-hoja>
   `,
 })
 export class PtInstalar {
   protected readonly instalacion = inject(Instalacion);
   readonly cerrar = output<void>();
-
-  protected async instalar(): Promise<void> {
-    await this.instalacion.instalar();
-    this.cerrar.emit();
-  }
 }

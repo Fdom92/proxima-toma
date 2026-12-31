@@ -900,6 +900,17 @@ pt-grafica circle {
   stroke-width: 2;
 }
 
+/* Informe */
+.informe {
+  border-top: 1px solid var(--linea);
+  padding-top: 8px;
+  overflow-wrap: anywhere;
+}
+.informe h4 {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+
 /* Instalar */
 .pasos-instalar {
   list-style: none;

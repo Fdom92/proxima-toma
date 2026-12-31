@@ -7,6 +7,7 @@ export interface Ajustes {
   persona: string | null;
   copiaAvisada: boolean;
   instalarVisto: boolean;
+  bienvenida: boolean;
   /** Por medicina, lo que se llevó al calendario. */
   avisos: Record<string, AvisosPuestos>;
 }
@@ -26,6 +27,7 @@ export const AJUSTES: Ajustes = {
   persona: null,
   copiaAvisada: false,
   instalarVisto: false,
+  bienvenida: false,
   avisos: {},
 };
 

@@ -1,5 +1,9 @@
 /** Da un archivo a la persona: el menú de compartir del móvil o, si no lo admite, una descarga. False si lo cancela. */
-export async function entregar(contenido: string, nombre: string, tipo: string): Promise<boolean> {
+export async function entregar(
+  contenido: string | Uint8Array<ArrayBuffer>,
+  nombre: string,
+  tipo: string,
+): Promise<boolean> {
   const archivo = new File([contenido], nombre, { type: tipo });
   if (navigator.canShare?.({ files: [archivo] })) {
     try {

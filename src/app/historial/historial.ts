@@ -9,6 +9,7 @@ import { inicioDia, sumarDias, textoFecha } from '../dominio/tiempo';
 import { Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
 import { Instalacion } from '../instalar/instalar';
+import { PtInforme } from '../informe/pt-informe';
 import { Copia } from './copia';
 
 const DIAS = 14;
@@ -16,13 +17,14 @@ const DIAS = 14;
 /** Tomas apuntadas y sin apuntar, por días, y la copia de seguridad. */
 @Component({
   selector: 'pt-historial',
-  imports: [Hoja, PtLinea],
+  imports: [Hoja, PtInforme, PtLinea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pt-hoja
       [titulo]="'Historial' + (estado.persona() ? ' de ' + estado.persona()!.nombre : '')"
       (cerrar)="cerrar.emit()"
     >
+      <button type="button" (click)="viendoInforme.set(true)">Informe para el médico</button>
       @for (d of porDias(); track d.dia) {
         <section class="dia">
           <h3>{{ d.titulo }}</h3>
@@ -62,6 +64,9 @@ const DIAS = 14;
         }
       </section>
     </pt-hoja>
+    @if (viendoInforme()) {
+      <pt-informe (cerrar)="viendoInforme.set(false)" />
+    }
     @if (leida(); as c) {
       <pt-hoja titulo="Importar una copia" (cerrar)="leida.set(null)">
         <div class="cuerpo">
@@ -83,6 +88,7 @@ export class PtHistorial {
   readonly abrir = output<Toma>();
 
   protected readonly dias = signal(DIAS);
+  protected readonly viendoInforme = signal(false);
   protected readonly error = signal('');
   protected readonly leida = signal<{ creada: number; datos: Datos; resumen: string } | null>(null);
   protected readonly fecha = textoFecha;
