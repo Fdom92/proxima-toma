@@ -9,3 +9,14 @@ En preparación: todavía no hay nada que instalar.
 - Maquetas, con datos inventados: `docs/maqueta/`
 
 No calcula dosis ni sustituye al médico o al farmacéutico.
+
+## Desarrollo
+
+Requiere Node 22.22.3 o posterior.
+
+```bash
+npm ci
+npm start        # desarrollo
+npm test         # reglas y componentes
+npm run e2e      # navegador, sobre la versión construida
+```

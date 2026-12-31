@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prueba de avisos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--tinta:#2b1240;--fondo:#fff;--caja:#ffe5e9;--boton:#2b1240;--texto:#fff}
+@media(prefers-color-scheme:dark){:root{--tinta:#fbeef2;--fondo:#1b0d29;--caja:#36204a;--boton:#ffd447;--texto:#2b1240}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:18px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:24px 16px 48px}
+h1{font-size:30px;line-height:1.15;margin:0 0 8px}h2{font-size:21px;line-height:1.25;margin:0 0 4px}p{margin:0 0 12px}
+section{background:var(--caja);border-radius:20px;padding:18px;margin:18px 0}
+.botones{display:flex;flex-wrap:wrap;gap:8px}
+button,a.b{min-height:48px;padding:10px 18px;border:2px solid var(--boton);border-radius:24px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;background:none;color:inherit}
+button.p{background:var(--boton);color:var(--texto)}
+:focus-visible{outline:3px solid #4b5cff;outline-offset:2px}
+ol{padding-left:24px;margin:0}li{margin:0 0 6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Prueba de avisos</h1>
+<p>Sirve para saber si tu calendario acepta los avisos de la app. No guarda nada y los avisos son de mentira: bórralos al terminar.</p>
+<p id="modo"></p>
+<section id="uno"><h2>1. Un aviso</h2><p>Debe sonar dentro de unos 5 minutos.</p><div class="botones"></div></section>
+<section id="cinco"><h2>2. Cinco avisos en un archivo</h2><p>Cada 10 minutos, el primero dentro de unos 10. Lo importante es si entran los cinco o solo uno.</p><div class="botones"></div></section>
+<section id="diario"><h2>3. Uno diario</h2><p>A la misma hora durante 3 días, el primero dentro de unos 5 minutos.</p><div class="botones"></div></section>
+<h2>Qué mirar</h2>
+<ol>
+<li>¿Qué botón te lleva al calendario: Descargar, Compartir o Abrir?</li>
+<li>¿Entran todos los avisos de cada archivo?</li>
+<li>¿Suenan a su hora con el móvil bloqueado?</li>
+<li>Repite el archivo 2 sin recargar la página: ¿se duplican o se quedan igual?</li>
+<li>Añade esta página a la pantalla de inicio, ábrela desde allí y repite el archivo 1.</li>
+</ol>
+<p style="margin-top:12px">Si tardas más de 5 minutos entre pruebas, recarga la página para tener horas nuevas.</p>
+<p id="mensaje" role="status"></p>
+</main>
+<script>
+const p2=n=>String(n).padStart(2,'0');
+const utc=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,'');
+const local=t=>{const d=new Date(t);return`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`};
+const en=min=>Math.floor(Date.now()/6e4+min)*6e4;
+const evento=(titulo,inicio,extra=[])=>['BEGIN:VEVENT',`UID:${crypto.randomUUID()}@proxima-toma`,`DTSTAMP:${utc(Date.now())}`,`DTSTART:${inicio}`,'DURATION:PT5M',...extra,`SUMMARY:${titulo}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${titulo}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT'];
+const eventos={
+  uno:()=>evento('Prueba: un aviso',utc(en(5))),
+  cinco:()=>[1,2,3,4,5].flatMap(i=>evento(`Prueba: ${i} de 5`,utc(en(10*i)))),
+  diario:()=>evento('Prueba: diario',local(en(5)),['RRULE:FREQ=DAILY;COUNT=3']),
+};
+// El mismo archivo hasta recargar la página, para comprobar si al repetirlo se duplica
+const hechos={};
+const archivo=c=>hechos[c]??=new File([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Proxima toma//ES','CALSCALE:GREGORIAN',...eventos[c](),'END:VCALENDAR',''].join('\r\n')],`prueba-${c}.ics`,{type:'text/calendar'});
+const decir=t=>document.getElementById('mensaje').textContent=t;
+const abrir=(c,nombre)=>{const f=archivo(c),u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;if(nombre)a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)};
+document.getElementById('modo').textContent=matchMedia('(display-mode: standalone)').matches||navigator.standalone?'Estás en la app instalada.':'Estás en el navegador.';
+for(const c in eventos){
+  const caja=document.querySelector(`#${c} .botones`);
+  const boton=(texto,fn,clase='')=>{const b=document.createElement('button');b.textContent=texto;b.className=clase;b.onclick=fn;caja.append(b)};
+  boton('Descargar',()=>abrir(c,true),'p');
+  if(navigator.canShare?.({files:[new File([''],'x.ics',{type:'text/calendar'})]}))boton('Compartir',async()=>{try{await navigator.share({files:[archivo(c)]})}catch(e){if(e.name!=='AbortError')decir('No se ha podido compartir: '+e.message)}});
+  boton('Abrir',()=>abrir(c,false));
+}
+</script>
+</body>
+</html>
