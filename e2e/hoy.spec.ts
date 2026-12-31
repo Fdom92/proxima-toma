@@ -191,3 +191,13 @@ test('muchas tomas y nombres largos caben', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   expect(await page.locator('.pin').count()).toBeLessThanOrEqual(12);
 });
+
+test('la ficha se cierra al tocar fuera, pero no en su margen', async ({ page }) => {
+  await sembrar(page, casa());
+  await pin(page, /^Antibiótico de Yo, 15:00/).click();
+  const d = (await page.locator('dialog').boundingBox())!;
+  await page.mouse.click(d.x + 6, d.y + d.height / 2);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.mouse.click(3, 3);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});

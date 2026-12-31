@@ -35,6 +35,8 @@ import {
 export class Hoja {
   readonly titulo = input.required<string>();
   readonly completa = input(false);
+  /** No se cierra al tocar fuera, para no perder lo escrito. */
+  readonly fija = input(false);
   readonly cerrar = output<void>();
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('d');
   private readonly cabecera = viewChild.required<ElementRef<HTMLElement>>('t');
@@ -50,6 +52,9 @@ export class Hoja {
   }
 
   protected fuera(e: MouseEvent): void {
-    if (e.target === this.dialogo().nativeElement) this.cerrar.emit();
+    if (this.fija() || e.target !== this.dialogo().nativeElement) return;
+    // El margen interior también es del «dialog»: solo cierra si el toque cae fuera de su caja
+    const c = this.dialogo().nativeElement.getBoundingClientRect();
+    if (e.clientX < c.left || e.clientX > c.right || e.clientY < c.top || e.clientY > c.bottom) this.cerrar.emit();
   }
 }

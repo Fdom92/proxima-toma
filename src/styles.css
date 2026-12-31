@@ -101,6 +101,16 @@ input[type='checkbox'] {
   flex: none;
   accent-color: var(--accion);
 }
+input[type='time']::-webkit-calendar-picker-indicator {
+  display: none;
+}
+input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input::-webkit-inner-spin-button {
+  appearance: none;
+}
 label {
   display: grid;
   gap: 4px;
@@ -413,4 +423,188 @@ html:has(dialog[open]) {
   .plegar svg {
     transition: transform 0.15s;
   }
+}
+
+/* Añadir medicación */
+[aria-pressed='true'] {
+  background: var(--accion);
+  color: var(--accion-tinta);
+}
+.campo {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+}
+.elegir {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 52px;
+  text-align: left;
+  border: 1.5px solid var(--linea);
+  background: var(--tarjeta);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.tres {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.tres button {
+  padding: 8px 4px;
+  font-size: 15px;
+}
+.intervalos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 1.5fr;
+  gap: 6px;
+}
+.intervalos button {
+  padding: 8px 2px;
+}
+.intervalos label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.intervalos input {
+  padding: 6px;
+}
+.semana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.semana button {
+  padding: 8px 0;
+}
+.toma {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+pt-planificador svg {
+  display: block;
+  width: 100%;
+  max-width: 370px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+pt-planificador .esfera {
+  cursor: pointer;
+}
+.pastilla {
+  cursor: grab;
+  touch-action: none;
+}
+.pastilla:focus {
+  outline: none;
+}
+.pastilla:focus-visible rect {
+  stroke: #4a5cff;
+  stroke-width: 6;
+}
+.pasos {
+  display: grid;
+  grid-template-columns: 64px 1fr 64px;
+  gap: 10px;
+  align-items: end;
+}
+.pasos button {
+  min-height: 60px;
+  padding: 0;
+  font-size: 32px;
+  line-height: 1;
+  background: var(--accion);
+  color: var(--accion-tinta);
+  border-radius: 20px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pasos label {
+  text-align: center;
+}
+.pasos input {
+  min-height: 60px;
+  padding: 6px 2px;
+  font-size: 23px;
+  font-weight: 700;
+  text-align: center;
+}
+.pasos input::-webkit-date-and-time-value {
+  text-align: center;
+}
+
+/* Selector de medicinas */
+dialog.completa {
+  height: 92dvh;
+  padding: 0;
+  overflow: hidden;
+}
+dialog.completa .hoja {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+dialog.completa header {
+  padding: 20px 20px 0;
+}
+.buscador {
+  padding: 0 20px 12px;
+  border-bottom: 1px solid var(--linea);
+}
+.buscador input {
+  min-height: 50px;
+  font-size: 17px;
+}
+.lista {
+  overflow-y: auto;
+  flex: 1;
+  padding: 0 20px 28px;
+  margin-top: -12px;
+  overscroll-behavior: contain;
+}
+.lista h3 {
+  margin: 20px 0 6px;
+  font-size: 15px;
+}
+.lista div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lista button {
+  border-radius: 22px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.lista .usar,
+.lista .usada {
+  width: 100%;
+  border-radius: 14px;
+}
+.lista .usar {
+  background: var(--accion);
+  color: var(--accion-tinta);
+  margin-top: 16px;
+  min-height: 52px;
+}
+.lista .usar.suave {
+  background: none;
+  color: inherit;
+  border: 1.5px dashed var(--linea);
+}
+.lista .usada {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+.lista .usada small {
+  font-weight: 400;
 }

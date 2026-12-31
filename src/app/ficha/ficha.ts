@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -16,7 +17,7 @@ import { textoPauta, textoToma } from '../comun/textos';
 import { avisosAntes, horaCorregida, horaIndicada, opcionesSiguiente, textoAviso } from '../dominio/apuntar';
 import { HORA, minutoDe, textoDia, textoDuracion, textoHora } from '../dominio/tiempo';
 import { apuntesDe } from '../dominio/tomas';
-import { Toma } from '../dominio/tipos';
+import { Medicina, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
 
 export const aMinuto = (hhmm: string): number => {
@@ -117,6 +118,7 @@ export const aMinuto = (hhmm: string): number => {
           }
         }
         @if (!pendienteDeConfirmar() && !toma().medicina.parada) {
+          <button type="button" (click)="editar.emit(toma().medicina)">Editar pauta</button>
           <button type="button" class="discreto" (click)="dejar()">Dejar de tomar esta medicina</button>
         }
       </div>
@@ -130,6 +132,7 @@ export class PtFicha {
   /** Hora ya elegida, si se llega con ella desde «Añadir medicación». */
   readonly horaElegida = input<number>();
   readonly cerrar = output<void>();
+  readonly editar = output<Medicina>();
 
   protected readonly otraHora = signal(false);
   protected readonly error = signal('');
@@ -163,6 +166,13 @@ export class PtFicha {
     const { pauta } = this.toma().medicina.versiones.at(-1)!;
     return pauta.tipo === 'cada' ? pauta.horas : 0;
   });
+
+  constructor() {
+    afterNextRender(() => {
+      const hora = this.horaElegida();
+      if (hora !== undefined) this.intentar(hora);
+    });
+  }
 
   protected readonly duracion = textoDuracion;
   protected readonly ahora = () => Date.now();

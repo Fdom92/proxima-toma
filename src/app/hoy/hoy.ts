@@ -5,14 +5,15 @@ import { PtLinea } from '../comun/linea';
 import { textoToma } from '../comun/textos';
 import { textoFecha, textoHora } from '../dominio/tiempo';
 import { resumen } from '../dominio/tomas';
-import { Toma } from '../dominio/tipos';
+import { Medicina, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
+import { PtAnadir } from '../anadir/anadir';
 import { PtFicha } from '../ficha/ficha';
 import { PtReloj } from '../reloj/reloj';
 
 @Component({
   selector: 'pt-hoy',
-  imports: [Hoja, PtFicha, PtIcono, PtLinea, PtReloj],
+  imports: [Hoja, PtAnadir, PtFicha, PtIcono, PtLinea, PtReloj],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="app">
@@ -24,7 +25,13 @@ import { PtReloj } from '../reloj/reloj';
           </div>
         </div>
       </div>
-      <pt-reloj [tomas]="estado.hoy()" [persona]="estado.persona()" [ahora]="estado.ahora()" (toma)="abrir($event)" />
+      <pt-reloj
+        [tomas]="estado.hoy()"
+        [persona]="estado.persona()"
+        [ahora]="estado.ahora()"
+        (toma)="abrir($event)"
+        (hueco)="anadiendo.set({ minuto: $event })"
+      />
       @if (manana(); as m) {
         <p class="manana">{{ m }}</p>
       }
@@ -58,6 +65,7 @@ import { PtReloj } from '../reloj/reloj';
           <p>Aún no hay tomas hoy.</p>
         }
       </div>
+      <button type="button" class="principal pegado" (click)="anadiendo.set({})">Añadir medicación</button>
     </main>
     @if (grupo(); as g) {
       <pt-hoja [titulo]="tituloGrupo(g)" (cerrar)="grupo.set(null)">
@@ -69,13 +77,27 @@ import { PtReloj } from '../reloj/reloj';
       </pt-hoja>
     }
     @if (toma(); as t) {
-      <pt-ficha [toma]="t" (cerrar)="toma.set(null)" />
+      <pt-ficha
+        [toma]="t.toma"
+        [horaElegida]="t.hora"
+        (cerrar)="toma.set(null)"
+        (editar)="toma.set(null); anadiendo.set({ editar: $event })"
+      />
+    }
+    @if (anadiendo(); as a) {
+      <pt-anadir
+        [minuto]="a.minuto"
+        [editar]="a.editar"
+        (cerrar)="anadiendo.set(null)"
+        (apuntar)="anadiendo.set(null); toma.set($event)"
+      />
     }
   `,
 })
 export class PtHoy {
   protected readonly estado = inject(Estado);
-  protected readonly toma = signal<Toma | null>(null);
+  protected readonly toma = signal<{ toma: Toma; hora?: number } | null>(null);
+  protected readonly anadiendo = signal<{ minuto?: number; editar?: Medicina } | null>(null);
   protected readonly grupo = signal<Toma[] | null>(null);
 
   protected readonly fecha = computed(() => textoFecha(this.estado.ahora()).replace(',', ''));
@@ -99,7 +121,7 @@ export class PtHoy {
 
   protected abrir(tomas: Toma[]): void {
     this.grupo.set(tomas.length > 1 ? tomas : null);
-    this.toma.set(tomas.length > 1 ? null : tomas[0]);
+    this.toma.set(tomas.length > 1 ? null : { toma: tomas[0] });
   }
 
   protected tituloGrupo(g: Toma[]): string {
