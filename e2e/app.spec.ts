@@ -176,3 +176,39 @@ test('el informe se guarda en PDF', async ({ page }) => {
   expect(pdf.startsWith('%PDF-')).toBe(true);
   expect(pdf).toContain('Ibuprofeno');
 });
+
+test('una persona nueva: color que no se repite y foto ajustada', async ({ page }) => {
+  await entrar(page);
+  await boton(page, 'Añadir persona').click();
+  await page.getByLabel('Nombre').fill('Lucía');
+  const rueda = page.getByRole('slider', { name: 'Color' });
+  const tono = async () => Number(await rueda.getAttribute('aria-valuenow'));
+  // El de «Yo» es el 233: se toca justo ahí y se va al lado
+  const c = (await rueda.boundingBox())!;
+  const a = (233 * Math.PI) / 180;
+  await page.mouse.click(c.x + c.width / 2 + 70 * Math.sin(a), c.y + c.height / 2 - 70 * Math.cos(a));
+  await expect.poll(async () => Math.abs((await tono()) - 233)).toBeLessThan(30);
+  expect(Math.abs((await tono()) - 233)).toBeGreaterThanOrEqual(24);
+
+  await boton(page, 'Foto').click();
+  await boton(page, 'Guardar').click();
+  await expect(page.getByRole('alert')).toContainText('Elige una foto');
+  await page.getByLabel('Foto', { exact: true }).setInputFiles('public/iconos/512.png');
+  const ajuste = page.getByRole('dialog', { name: 'Ajusta la foto' });
+  const lienzo = ajuste.locator('canvas');
+  const ver = () => lienzo.evaluate((x: HTMLCanvasElement) => x.toDataURL());
+  await ajuste.getByLabel('Acercar').fill('2');
+  const antes = await ver();
+  const f = (await lienzo.boundingBox())!;
+  await page.mouse.move(f.x + 100, f.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(f.x + 160, f.y + 130);
+  await page.mouse.up();
+  await expect.poll(ver).not.toBe(antes);
+  await boton(page, 'Usar esta foto').click();
+  await expect(page.locator('pt-persona pt-avatar img')).toBeVisible();
+  await boton(page, 'Guardar').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.personas pt-avatar img')).toHaveCount(1);
+});

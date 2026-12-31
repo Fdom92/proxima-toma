@@ -19,7 +19,7 @@ import { colorDe } from './colores';
     }`,
 })
 export class PtAvatar {
-  readonly persona = input.required<Pick<Persona, 'nombre' | 'color' | 'avatar'>>();
+  readonly persona = input.required<Pick<Persona, 'nombre' | 'color' | 'tono' | 'avatar'>>();
   readonly tam = input(38);
   protected readonly color = computed(() => colorDe(this.persona()));
   protected readonly foto = computed(() => dato(this.persona().avatar, 'foto'));

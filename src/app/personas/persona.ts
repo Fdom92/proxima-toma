@@ -11,21 +11,22 @@ import {
 } from '@angular/core';
 import { normal } from '../anadir/medicinas';
 import { PtAvatar } from '../comun/avatar';
-import { COLORES } from '../comun/colores';
+import { proponer, tonoDe } from '../comun/colores';
 import { Hoja } from '../comun/hoja';
 import { Mensaje } from '../comun/mensaje';
 import { textoMinuto } from '../dominio/tiempo';
 import { Avatar, Persona } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
-import { reducirFoto } from './foto';
-import { colorLibre } from './visibles';
+import { abrirFoto } from './foto';
+import { PtRecorte } from './recorte';
+import { PtRueda } from './rueda';
 
-const ICONOS = ['👶', '👧', '👦', '👩', '👨', '👵', '👴', '🐶', '🐱', '🦊', '🌻'];
+const ICONOS = ['👶', '👧', '👦', '👩', '👨', '👵', '👴', '🐶', '🐱', '🦊', '🐰', '🌻'];
 
 /** Añadir o editar a una persona. */
 @Component({
   selector: 'pt-persona',
-  imports: [Hoja, PtAvatar],
+  imports: [Hoja, PtAvatar, PtRecorte, PtRueda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pt-hoja
@@ -34,60 +35,58 @@ const ICONOS = ['👶', '👧', '👦', '👩', '👨', '👵', '👴', '🐶', 
       (cerrar)="cerrar.emit()"
     >
       <form class="cuerpo" novalidate (submit)="$event.preventDefault(); guardar()">
+        <label
+          >Nombre<input
+            maxlength="14"
+            autocomplete="off"
+            [value]="f().nombre"
+            (input)="poner({ nombre: valor($event) })"
+        /></label>
         <div class="muestra">
-          <pt-avatar [persona]="vista()" [tam]="72" />
-          <label
-            >Nombre<input
-              maxlength="14"
-              autocomplete="off"
-              [value]="f().nombre"
-              (input)="poner({ nombre: valor($event) })"
-          /></label>
+          <pt-rueda [valor]="f().color" (valorChange)="poner({ color: $event })" [otras]="otras()">
+            <pt-avatar [persona]="vista()" [tam]="92" />
+          </pt-rueda>
+          <small
+            >Toca la rueda para elegir su color.
+            @if (otras().length) {
+              Las letras son los que ya usan otros: se saltan solos.
+            }
+          </small>
         </div>
         <fieldset>
-          <legend>Color de sus pines</legend>
-          <div class="colores">
-            @for (c of colores; track c; let i = $index) {
-              <button
-                type="button"
-                [style.background]="c"
-                [attr.aria-pressed]="f().color === i"
-                [attr.aria-label]="'Color ' + (i + 1) + (usan()[i] ? ', ya lo usa ' + usan()[i] : '')"
-                (click)="poner({ color: i })"
-              >
-                {{ inicial(usan()[i]) }}
+          <legend>En el círculo</legend>
+          <div class="tres">
+            @for (m of modos; track m.tipo) {
+              <button type="button" [attr.aria-pressed]="f().modo === m.tipo" (click)="poner({ modo: m.tipo })">
+                {{ m.texto }}
               </button>
             }
           </div>
-          @if (usan()[f().color]; as quien) {
-            <small>Ya lo usa {{ quien }}.</small>
-          }
         </fieldset>
-        <fieldset>
-          <legend>Inicial o icono</legend>
-          <div class="iconos">
-            <button
-              type="button"
-              aria-label="Inicial"
-              [attr.aria-pressed]="f().avatar.tipo === 'inicial'"
-              (click)="poner({ avatar: { tipo: 'inicial' } })"
-            >
-              {{ inicial(f().nombre) || 'A' }}
-            </button>
+        @if (f().modo === 'icono') {
+          <div class="iconos" role="group" aria-label="Icono">
             @for (i of iconos; track i) {
               <button
                 type="button"
                 [attr.aria-label]="'Icono ' + i"
-                [attr.aria-pressed]="esIcono(i)"
-                (click)="poner({ avatar: { tipo: 'icono', icono: i } })"
+                [attr.aria-pressed]="f().icono === i"
+                (click)="poner({ icono: i })"
               >
                 {{ i }}
               </button>
             }
           </div>
-        </fieldset>
-        <label>O una foto<input type="file" accept="image/*" (change)="ponerFoto($event)" /></label>
-        <small>La foto no sale de este móvil.</small>
+        }
+        @if (f().modo === 'foto') {
+          <div class="fila">
+            <button type="button" (click)="archivo.click()">{{ f().foto ? 'Cambiar foto' : 'Elegir foto' }}</button>
+            @if (abierta()) {
+              <button type="button" (click)="ajustando.set(true)">Ajustar</button>
+            }
+          </div>
+          <small>La foto no sale de este móvil.</small>
+        }
+        <input #archivo type="file" accept="image/*" hidden aria-label="Foto" (change)="abrir($event)" />
         <div class="dos">
           <label>Se duerme<input type="time" [value]="f().duerme" (input)="poner({ duerme: valor($event) })" /></label>
           <label
@@ -95,15 +94,24 @@ const ICONOS = ['👶', '👧', '👦', '👩', '👨', '👵', '👴', '🐶', 
           /></label>
         </div>
         <small>Las horas de sueño ayudan a planificar tomas que no despierten.</small>
-        @if (error()) {
-          <p class="aviso" role="alert">{{ error() }}</p>
-        }
-        <button class="principal">Guardar</button>
+        <div class="abajo cuerpo">
+          @if (error()) {
+            <p class="aviso" role="alert">{{ error() }}</p>
+          }
+          <button class="principal">Guardar</button>
+        </div>
         @if (quitable() && persona() && estado.personas().length > 1) {
           <button type="button" class="discreto" (click)="quitar()">Quitar persona, con sus medicinas y apuntes</button>
         }
       </form>
     </pt-hoja>
+    @if (ajustando() && abierta(); as foto) {
+      <pt-recorte
+        [foto]="foto"
+        (cerrar)="ajustando.set(false)"
+        (listo)="poner({ foto: $event }); ajustando.set(false)"
+      />
+    }
   `,
 })
 export class PtPersona {
@@ -114,53 +122,62 @@ export class PtPersona {
   readonly quitable = input(true);
   readonly cerrar = output<void>();
 
-  protected readonly colores = COLORES;
+  protected readonly modos: { tipo: Avatar['tipo']; texto: string }[] = [
+    { tipo: 'inicial', texto: 'Inicial' },
+    { tipo: 'icono', texto: 'Icono' },
+    { tipo: 'foto', texto: 'Foto' },
+  ];
   protected readonly iconos = ICONOS;
   protected readonly error = signal('');
   private guardando = false;
-  protected readonly f = linkedSignal<{
-    nombre: string;
-    color: number;
-    avatar: Avatar;
-    duerme: string;
-    despierta: string;
-  }>(() => {
+  /** Foto elegida ahora, entera, para poder volver a ajustarla. */
+  protected readonly abierta = signal<HTMLCanvasElement | null>(null);
+  protected readonly ajustando = signal(false);
+  protected readonly otras = computed(() => this.estado.personas().filter((p) => p.id !== this.persona()?.id));
+  protected readonly f = linkedSignal(() => {
     const p = this.persona();
+    const a = p?.avatar;
     return {
       nombre: p?.nombre ?? '',
-      color: p?.color ?? colorLibre(untracked(this.estado.personas), COLORES.length),
-      avatar: p?.avatar ?? { tipo: 'inicial' },
+      color: p ? { color: p.color, tono: p.tono } : proponer(untracked(this.estado.personas).map(tonoDe)),
+      // Solo se guarda lo del modo elegido; lo demás se recuerda por si se vuelve a él
+      modo: a?.tipo ?? ('inicial' as Avatar['tipo']),
+      icono: a?.tipo === 'icono' ? a.icono : ICONOS[0],
+      foto: a?.tipo === 'foto' ? a.datos : '',
       duerme: textoMinuto(p?.duerme ?? 1260),
       despierta: textoMinuto(p?.despierta ?? 450),
     };
   });
-  protected readonly vista = computed(() => ({ ...this.f(), nombre: this.f().nombre || 'A' }));
-  private readonly otras = computed(() => this.estado.personas().filter((p) => p.id !== this.persona()?.id));
-  protected readonly usan = computed(() =>
-    COLORES.map((_, i) => this.otras().find((p) => p.color === i)?.nombre ?? ''),
-  );
+  private readonly avatar = computed<Avatar>(() => {
+    const { modo, icono, foto } = this.f();
+    if (modo === 'icono') return { tipo: 'icono', icono };
+    return modo === 'foto' && foto ? { tipo: 'foto', datos: foto } : { tipo: 'inicial' };
+  });
+  protected readonly vista = computed(() => ({
+    ...this.f().color,
+    avatar: this.avatar(),
+    nombre: this.f().nombre || 'A',
+  }));
 
   protected readonly valor = (e: Event) => (e.target as HTMLInputElement).value;
-  protected readonly inicial = (n: string) => ([...n.trim()][0] ?? '').toUpperCase();
-  protected esIcono(i: string): boolean {
-    const { avatar } = this.f();
-    return avatar.tipo === 'icono' && avatar.icono === i;
-  }
   protected poner(c: Partial<ReturnType<typeof this.f>>): void {
     this.f.update((f) => ({ ...f, ...c }));
     this.error.set('');
   }
 
-  protected async ponerFoto(e: Event): Promise<void> {
+  protected async abrir(e: Event): Promise<void> {
     const campo = e.target as HTMLInputElement;
     const archivo = campo.files?.[0];
     if (!archivo) return;
     try {
-      this.poner({ avatar: { tipo: 'foto', datos: await reducirFoto(archivo) } });
+      this.abierta.set(await abrirFoto(archivo));
+      this.ajustando.set(true);
+      this.error.set('');
     } catch {
-      campo.value = '';
       this.error.set('No se ha podido leer esa foto. Prueba con otra.');
     }
+    // Para poder elegir otra vez el mismo archivo
+    campo.value = '';
   }
 
   protected async guardar(): Promise<void> {
@@ -169,6 +186,7 @@ export class PtPersona {
     if (!nombre) return this.error.set('Escribe el nombre.');
     if (this.otras().some((p) => normal(p.nombre) === normal(nombre)))
       return this.error.set('Ya hay alguien con ese nombre.');
+    if (f.modo === 'foto' && !f.foto) return this.error.set('Elige una foto, o usa la inicial o un icono.');
     if (!f.duerme || !f.despierta) return this.error.set('Escribe a qué hora se duerme y se levanta.');
     if (this.guardando) return;
     this.guardando = true;
@@ -177,8 +195,8 @@ export class PtPersona {
     const p: Persona = {
       ...(antes ?? { ...this.estado.registro(), creada: Date.now() }),
       nombre,
-      color: f.color,
-      avatar: f.avatar,
+      ...f.color,
+      avatar: this.avatar(),
       duerme: minuto(f.duerme),
       despierta: minuto(f.despierta),
     };

@@ -13,6 +13,8 @@ export type Avatar = { tipo: 'inicial' } | { tipo: 'icono'; icono: string } | { 
 export interface Persona extends Registro {
   nombre: string;
   color: number;
+  /** Tono elegido en la rueda, de 0 a 359. Si no hay, vale `color`. */
+  tono?: number;
   avatar: Avatar;
   duerme: number;
   despierta: number;
