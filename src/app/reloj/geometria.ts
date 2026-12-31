@@ -53,14 +53,25 @@ export function agruparParaCaber(tomas: Toma[]): Toma[][] {
   }
 }
 
+/** Alto del lienzo que llena un hueco de esas medidas, sin bajar de lo que piden las cajas. */
+export function altoPara(ancho: number, alto: number, minimo: number): number {
+  if (!ancho || !alto) return ALTO;
+  return Math.round(Math.min(ALTO, Math.max(minimo, (alto / ancho) * ANCHO)));
+}
+
+/** Cuantas más cajas, más alto necesitan para no taparse. */
+export function altoMinimo(cajas: number): number {
+  return cajas <= 6 ? 340 : cajas <= 8 ? 360 : ALTO;
+}
+
 /** Centro de cada caja, pegada al borde del lienzo cerca de su hora y separada de las demás. */
-export function colocar(cajas: Caja[]): Punto[] {
+export function colocar(cajas: Caja[], alto = ALTO): Punto[] {
   const angulos = cajas.map((c) => c.minuto / 4 - 180);
   const xy = (i: number): Punto => {
     const a = (angulos[i] * Math.PI) / 180;
     return {
       x: ANCHO / 2 + (ANCHO / 2 - 2 - cajas[i].ancho / 2) * Math.sin(a),
-      y: ALTO / 2 - (ALTO / 2 - 3 - cajas[i].alto / 2) * Math.cos(a),
+      y: alto / 2 - (alto / 2 - 3 - cajas[i].alto / 2) * Math.cos(a),
     };
   };
   for (let vuelta = 0, choca = true; choca && vuelta < 2000; vuelta++) {

@@ -106,7 +106,7 @@ const aCuarto = (m: number) => vuelta(Math.round(m / 15) * 15);
         }
       }
     </svg>
-    <small class="centrado">Arrastra una pastilla, toca una hora del reloj o usa − y +.</small>
+    <small class="centrado">Arrastra una toma o toca una hora.</small>
     <div class="pasos">
       <button
         type="button"
@@ -142,12 +142,14 @@ const aCuarto = (m: number) => vuelta(Math.round(m / 15) * 15);
         Solo el primer día: cada {{ horas() }} horas, el horario cambia a diario.
       }
     </p>
-    @if (mejor(); as x) {
-      <button type="button" (click)="primera.set(x.minuto)">
-        Empezar a las {{ textoMinuto(x.minuto) }}: {{ x.molestan ? x.molestan + ' de noche' : 'ninguna de noche' }}
-      </button>
-    }
-    <button type="button" (click)="primera.set(ahora())">Empiezo ahora</button>
+    <div class="fila">
+      @if (mejor(); as x) {
+        <button type="button" (click)="primera.set(x.minuto)">
+          Empezar a las {{ textoMinuto(x.minuto) }}: {{ x.molestan ? x.molestan + ' de noche' : 'ninguna de noche' }}
+        </button>
+      }
+      <button type="button" (click)="primera.set(ahora())">Empiezo ahora</button>
+    </div>
   `,
 })
 export class PtPlanificador {

@@ -55,7 +55,7 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 23px;
+  font-size: min(20px, 5.1vw);
   line-height: 1.15;
 }
 h2 {
@@ -134,9 +134,9 @@ legend {
 .principal {
   background: var(--accion);
   color: var(--accion-tinta);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
-  min-height: 60px;
+  min-height: 52px;
   width: 100%;
   border-radius: 30px;
 }
@@ -168,6 +168,11 @@ legend {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+.sueno {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .casilla {
   display: flex;
   gap: 10px;
@@ -197,15 +202,19 @@ legend {
 .app {
   background: var(--tarjeta);
   border-radius: 28px;
-  padding: 14px 16px 20px;
+  padding: 10px 14px;
   width: min(430px, 100%);
   margin: 0 auto;
+  /* Llena la pantalla sin pasarse; el reloj se queda con lo que sobra */
+  display: flex;
+  flex-direction: column;
+  min-height: min(860px, 100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 pt-app {
   display: block;
   min-height: 100dvh;
-  padding: calc(12px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
-    calc(12px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  padding: calc(6px + env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+    calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
 }
 .cabecera {
   display: flex;
@@ -220,17 +229,24 @@ pt-app {
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 44px;
+}
+/* Se toca en 44 px sin ocupar más que el texto */
+.resumen button {
+  margin-block: -10px;
 }
 pt-reloj {
   display: block;
-  margin: 0 -8px;
+  position: relative;
+  flex: 1 0 auto;
+  margin: 0 -6px;
+  /* Tan alto como pidan las cajas del reloj, sobre un lienzo de 400 de ancho */
+  aspect-ratio: 400 / var(--minimo, 340);
 }
 pt-reloj svg {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-width: 410px;
-  margin: 0 auto;
+  height: 100%;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -260,8 +276,9 @@ pt-reloj .esfera,
   stroke-width: 7;
 }
 .manana {
-  margin: 4px auto 12px;
+  margin: 2px auto 8px;
   text-align: center;
+  font-size: 15px;
 }
 .antes {
   margin-bottom: 12px;
@@ -275,7 +292,12 @@ pt-reloj .esfera,
   align-items: center;
   width: 100%;
   text-align: left;
-  padding: 10px 14px;
+  padding: 8px 10px;
+}
+.accesos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 .plegar b,
 .plegar small,
@@ -284,10 +306,11 @@ pt-reloj .esfera,
   display: block;
 }
 .plegar b {
-  font-size: 18px;
+  font-size: 17px;
 }
 .plegar small {
   font-weight: 400;
+  font-size: 13px;
 }
 .plegar[aria-expanded='true'] svg {
   transform: rotate(180deg);
@@ -332,7 +355,7 @@ pt-reloj .esfera,
   position: sticky;
   bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 2;
-  margin-top: 14px;
+  margin-top: 8px;
   box-shadow: 0 0 0 6px var(--tarjeta);
 }
 
@@ -366,9 +389,10 @@ dialog {
   border-radius: 24px;
   background: var(--tarjeta);
   color: var(--tinta);
-  width: min(420px, calc(100vw - 32px));
-  max-height: 92dvh;
-  padding: 20px;
+  inset: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  width: min(420px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 12px 16px 16px;
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -380,7 +404,7 @@ html:has(dialog[open]) {
 }
 .hoja {
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 .hoja > header {
   display: flex;
@@ -390,13 +414,14 @@ html:has(dialog[open]) {
 }
 .cuerpo {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 /* Mensaje al pie */
 .mensaje {
   position: fixed;
-  inset: auto 16px calc(96px + env(safe-area-inset-bottom));
+  /* Por encima de los botones de Hoy, para que se puedan seguir usando */
+  inset: auto 16px calc(146px + env(safe-area-inset-bottom));
   margin: 0 auto;
   width: auto;
   max-width: 420px;
@@ -455,8 +480,8 @@ html:has(dialog[open]) {
   gap: 6px;
 }
 .tres button {
-  padding: 8px 4px;
-  font-size: 15px;
+  padding: 8px 2px;
+  font-size: 14.5px;
 }
 .intervalos {
   display: grid;
@@ -491,7 +516,7 @@ html:has(dialog[open]) {
 pt-planificador svg {
   display: block;
   width: 100%;
-  max-width: 370px;
+  max-width: clamp(240px, 40dvh, 370px);
   margin: 0 auto;
   user-select: none;
   -webkit-user-select: none;
@@ -517,7 +542,7 @@ pt-planificador .esfera {
   align-items: end;
 }
 .pasos button {
-  min-height: 60px;
+  min-height: 52px;
   padding: 0;
   font-size: 32px;
   line-height: 1;
@@ -533,7 +558,7 @@ pt-planificador .esfera {
   text-align: center;
 }
 .pasos input {
-  min-height: 60px;
+  min-height: 52px;
   padding: 6px 2px;
   font-size: 23px;
   font-weight: 700;
@@ -545,7 +570,7 @@ pt-planificador .esfera {
 
 /* Selector de medicinas */
 dialog.completa {
-  height: 92dvh;
+  height: 100dvh;
   padding: 0;
   overflow: hidden;
 }
@@ -555,7 +580,7 @@ dialog.completa .hoja {
   height: 100%;
 }
 dialog.completa header {
-  padding: 20px 20px 0;
+  padding: 12px 20px 0;
 }
 .buscador {
   padding: 0 20px 12px;
@@ -751,20 +776,48 @@ pt-anillo i {
   font-weight: 700;
 }
 
+/* Guardar, siempre a mano aunque el formulario no quepa. Los 16 px son el margen inferior de la hoja */
+.abajo {
+  position: sticky;
+  bottom: -16px;
+  z-index: 1;
+  margin-bottom: -16px;
+  padding: 6px 0 16px;
+  background: var(--tarjeta);
+}
+
 /* Avisos */
 .nota {
   border: 1.5px solid var(--linea);
   border-radius: 18px;
-  padding: 12px 14px;
-  margin: 0 0 10px;
+  padding: 8px 12px;
+  margin: 6px 0;
+  font-size: 15px;
 }
 .nota p {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
 }
 .nota div {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 14px;
+}
+/* En una sola fila, para no quitar sitio al reloj */
+.nota.corta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nota.corta p {
+  flex: 1;
+  margin: 0;
+}
+.nota.corta button {
+  padding-inline: 10px;
+}
+.nota.corta div {
+  flex: none;
+  gap: 0;
 }
 .toca {
   position: fixed;
@@ -793,7 +846,7 @@ pt-anillo i {
 
 /* Historial */
 .dia h3 {
-  margin: 16px 0 0;
+  margin: 8px 0 0;
 }
 .ancho {
   width: 100%;
@@ -806,9 +859,6 @@ pt-anillo i {
 }
 
 /* Temperatura */
-.plegar.temperatura {
-  margin-top: 8px;
-}
 .medicion {
   display: grid;
   grid-template-columns: 92px 1fr;

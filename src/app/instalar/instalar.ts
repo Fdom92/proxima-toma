@@ -73,8 +73,8 @@ export class Instalacion {
       </section>
     }
     @if (ofrecer()) {
-      <section class="nota">
-        <p><b>Instala Próxima toma en tu móvil.</b> Se abre como una app más, también sin conexión.</p>
+      <section class="nota corta">
+        <p><b>Instala la app en tu móvil.</b></p>
         <div>
           <button type="button" (click)="visto(); instalacion.ayuda.set(true)">Ver cómo</button>
           <button type="button" class="discreto" (click)="visto()">Ahora no</button>

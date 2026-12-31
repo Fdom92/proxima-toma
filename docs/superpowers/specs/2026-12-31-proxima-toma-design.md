@@ -60,6 +60,9 @@ De arriba abajo:
 6. **Registro de hoy:** plegable. Empieza plegado y dice cuántas quedan; recuerda cómo se dejó **(P)**.
 7. **Añadir medicación:** único botón principal, siempre a la vista.
 
+### Tamaño
+Con el uso normal, Hoy cabe entera desde 360 × 640, sin desplazarse: el reloj ocupa el alto que dejan los demás elementos sin reducir su letra. Puede haber que desplazarse si hay más de ocho grupos de tomas, tomas sin apuntar de antes, notas o el registro abierto. En las hojas largas de medicación, «Guardar» queda siempre a la vista.
+
 ### Pines
 - Llevan nombre de la medicina, hora y persona. El fondo es siempre el color de la persona.
 - Estado sin depender del color: ✓ tomada, ✕ no tomada, borde amarillo si toca ahora, «desde 17:38» si es repetible.
