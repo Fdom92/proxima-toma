@@ -1,18 +1,18 @@
 # Próxima toma
 
-App para ver en un reloj qué medicación toca hoy, apuntarla y planificar pautas de varias personas. Funciona en un solo móvil, sin conexión y sin cuentas.
+App para ver en un reloj qué medicación toca hoy, apuntarla y planificar pautas de varias personas. También lleva un registro de temperatura. Funciona en un solo móvil, sin conexión y sin cuentas.
 
 Dirección, cuando se despliegue `main`: https://fdom92.github.io/proxima-toma/
 
 ## Qué no es
 
-No calcula dosis, no comprueba si dos medicinas se pueden tomar juntas y no sustituye al médico ni al farmacéutico. Solo repite la pauta que se escribe en ella y avisa si una toma cae demasiado cerca de otra según esa pauta.
+No interpreta la temperatura ni cambia nada según ella. No calcula dosis, no comprueba si dos medicinas se pueden tomar juntas y no sustituye al médico ni al farmacéutico. Solo repite la pauta que se escribe en ella y avisa si una toma cae demasiado cerca de otra según esa pauta.
 
 Con la app cerrada no suena nada. Para eso lleva las tomas al calendario del móvil, y es el calendario quien avisa.
 
 ## Privacidad
 
-Los nombres, las fotos y las medicinas se guardan en el móvil y no se envían a ningún sitio. No hay estadísticas ni servicios de terceros. Solo salen si la persona guarda una copia o lleva los avisos a su calendario, que puede tener su propia copia en la nube.
+Los nombres, las fotos, las medicinas y las temperaturas se guardan en el móvil y no se envían a ningún sitio. No hay estadísticas ni servicios de terceros. Solo salen si la persona guarda una copia o lleva los avisos a su calendario, que puede tener su propia copia en la nube.
 
 Si se borran los datos del navegador, se pierden: conviene guardar una copia desde el historial.
 

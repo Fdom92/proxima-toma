@@ -3,9 +3,9 @@ import { Mensaje } from '../comun/mensaje';
 import { AJUSTES, Ajustes, Almacen, Cambios, Datos } from '../datos/almacen';
 import { inicioDia, sumarDias } from '../dominio/tiempo';
 import { Centro, centro, sinApuntarDeAntes, tomasEntre } from '../dominio/tomas';
-import { Apunte, Medicina, Persona, Registro, Toma } from '../dominio/tipos';
+import { Apunte, Medicina, Persona, Registro, Temperatura, Toma } from '../dominio/tipos';
 
-const TABLAS = ['personas', 'medicinas', 'apuntes'] as const;
+const TABLAS = ['personas', 'medicinas', 'apuntes', 'temperaturas'] as const;
 const vivos = <T extends Registro>(x: T[]) => x.filter((r) => !r.borrado);
 
 /** Pone los registros de `nuevos` en `lista`, sustituyendo por id. */
@@ -21,7 +21,13 @@ function poner<T extends Registro>(lista: T[], nuevos: T[] = []): T[] {
 export class Estado {
   private readonly almacen = inject(Almacen);
   private readonly mensaje = inject(Mensaje);
-  private readonly datos = signal<Datos>({ personas: [], medicinas: [], apuntes: [], ajustes: AJUSTES });
+  private readonly datos = signal<Datos>({
+    personas: [],
+    medicinas: [],
+    apuntes: [],
+    temperaturas: [],
+    ajustes: AJUSTES,
+  });
   private cola: Promise<unknown> = Promise.resolve();
   private anterior: Cambios | null = null;
 
@@ -32,6 +38,8 @@ export class Estado {
   readonly personas = computed(() => vivos(this.datos().personas).sort((a, b) => a.creada - b.creada));
   readonly medicinas = computed(() => vivos(this.datos().medicinas));
   readonly apuntes = computed(() => vivos(this.datos().apuntes));
+  /** De la más reciente a la más antigua. */
+  readonly temperaturas = computed(() => vivos(this.datos().temperaturas).sort((a, b) => b.hora - a.hora));
   /** Persona elegida; null = todas. */
   readonly persona = computed(() => this.personas().find((p) => p.id === this.ajustes().persona) ?? null);
   readonly filtradas = computed(() => {
@@ -148,6 +156,14 @@ export class Estado {
     return this.cambiar(() => ({ medicinas: [{ ...m, parada: Date.now() }] }));
   }
 
+  guardarTemperatura(t: Temperatura): Promise<boolean> {
+    return this.cambiar(() => ({ temperaturas: [t] }));
+  }
+
+  borrarTemperatura(t: Temperatura): Promise<boolean> {
+    return this.cambiar(() => ({ temperaturas: [{ ...t, borrado: true }] }));
+  }
+
   guardarPersona(p: Persona): Promise<boolean> {
     return this.cambiar(() => ({ personas: [p] }));
   }
@@ -159,7 +175,12 @@ export class Estado {
       const medicinas = this.medicinas().filter((m) => m.personaId === p.id);
       const ids = new Set(medicinas.map((m) => m.id));
       const apuntes = this.apuntes().filter((a) => ids.has(a.medicinaId));
-      return { personas: borrar([p]), medicinas: borrar(medicinas), apuntes: borrar(apuntes) };
+      return {
+        personas: borrar([p]),
+        medicinas: borrar(medicinas),
+        apuntes: borrar(apuntes),
+        temperaturas: borrar(this.temperaturas().filter((t) => t.personaId === p.id)),
+      };
     });
   }
 
@@ -222,6 +243,7 @@ export class Estado {
         personas: poner(d.personas, nuevos.personas),
         medicinas: poner(d.medicinas, nuevos.medicinas),
         apuntes: poner(d.apuntes, nuevos.apuntes),
+        temperaturas: poner(d.temperaturas, nuevos.temperaturas),
       }));
       this.anterior = previos;
       this.actualizar();

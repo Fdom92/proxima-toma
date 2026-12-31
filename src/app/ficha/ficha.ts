@@ -84,7 +84,7 @@ export const aMinuto = (hhmm: string): number => {
           <label
             >Nota<input
               maxlength="60"
-              placeholder="Por ejemplo, vomitó o 38,5 de fiebre"
+              placeholder="Por ejemplo, vomitó"
               [value]="nota()"
               (input)="nota.set(valor($event))"
           /></label>

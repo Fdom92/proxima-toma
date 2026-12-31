@@ -1,7 +1,9 @@
+import { MAXIMO, MINIMO } from '../dominio/temperatura';
 import { AJUSTES, Datos } from './almacen';
 
 const APP = 'proxima-toma';
-const VERSION = 1;
+/** La 2 añade las temperaturas. */
+const VERSION = 2;
 
 /** El archivo no es una copia que se pueda usar. */
 export class CopiaNoValida extends Error {}
@@ -86,7 +88,8 @@ export function leer(contenido: string): { creada: number; datos: Datos } {
     throw new CopiaNoValida();
   }
   const copia = ficha(x);
-  exigir(copia['app'] === APP && copia['version'] === VERSION);
+  exigir(copia['app'] === APP);
+  entero(copia['version'], 1, VERSION);
   numero(copia['creada']);
   const d = ficha(copia['datos']);
 
@@ -119,10 +122,19 @@ export function leer(contenido: string): { creada: number; datos: Datos } {
     exigir(a['estado'] === 'tomada' || a['estado'] === 'no');
   });
 
+  const temperaturas = registros(copia['version'] === 1 ? [] : d['temperaturas']);
+  temperaturas.forEach((t) => {
+    exigir(personas.has(t['personaId']));
+    numero(t['hora'], t['grados']);
+    exigir((t['grados'] as number) >= MINIMO && (t['grados'] as number) <= MAXIMO);
+    siHay(t['nota'], texto);
+  });
+
   const datos = {
     personas: [...personas.values()],
     medicinas: [...medicinas.values()],
     apuntes: [...apuntes.values()],
+    temperaturas: [...temperaturas.values()],
     ajustes: { ...AJUSTES, ...(d['ajustes'] === undefined ? {} : ficha(d['ajustes'])) },
   } as unknown as Datos;
   return { creada: copia['creada'] as number, datos };

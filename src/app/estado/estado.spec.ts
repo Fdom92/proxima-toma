@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Almacen } from '../datos/almacen';
 import { Mensaje } from '../comun/mensaje';
 import { Medicina } from '../dominio/tipos';
-import { h, medicina } from '../dominio/ayuda.spec-util';
+import { h, medicina, temperatura } from '../dominio/ayuda.spec-util';
 import { textoHora } from '../dominio/tiempo';
 import { Estado } from './estado';
 
@@ -83,4 +83,27 @@ it('recoge lo que haya cambiado en otra pestaña', async () => {
   await almacen.guardar({ medicinas: [medicina(diaria(600), { personaId: yo })] });
   await estado.cargar();
   expect(estado.medicinas()).toHaveLength(1);
+});
+it('la temperatura se corrige, se borra y se deshace sin tocar las tomas', async () => {
+  await nueva(diaria(540));
+  const antes = [estado.hoy(), estado.manana(), estado.centro()];
+  const t = temperatura(h('09:00'), 39, { personaId: yo });
+  await estado.guardarTemperatura(t);
+  await estado.guardarTemperatura({ ...t, grados: 38.5 });
+  expect(estado.temperaturas().map((x) => x.grados)).toEqual([38.5]);
+  expect([estado.hoy(), estado.manana(), estado.centro()]).toEqual(antes);
+  await estado.borrarTemperatura(estado.temperaturas()[0]);
+  expect(estado.temperaturas()).toEqual([]);
+  await estado.deshacer();
+  expect(estado.temperaturas()).toHaveLength(1);
+});
+it('quitar a una persona se lleva solo sus temperaturas; deshacer las devuelve', async () => {
+  const lucia = { ...estado.personas()[0], id: 'lucia', nombre: 'Lucía' };
+  await estado.guardarPersona(lucia);
+  await estado.guardarTemperatura(temperatura(h('09:00'), 39, { personaId: 'lucia' }));
+  await estado.guardarTemperatura(temperatura(h('09:00'), 36.6, { personaId: yo }));
+  await estado.quitarPersona(lucia);
+  expect(estado.temperaturas().map((x) => x.grados)).toEqual([36.6]);
+  await estado.deshacer();
+  expect(estado.temperaturas()).toHaveLength(2);
 });

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { Almacen, Datos } from './almacen';
-import { apunte, h, medicina } from '../dominio/ayuda.spec-util';
+import { apunte, h, medicina, temperatura } from '../dominio/ayuda.spec-util';
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -40,4 +40,22 @@ it('sustituir cambia todo, y si falla conserva lo anterior', async () => {
   expect((await abrir()).d.medicinas).toEqual([m]);
   await a.sustituir(nuevo);
   expect((await abrir()).d.medicinas).toEqual(nuevo.medicinas);
+});
+it('una base de la primera versión conserva sus datos y admite temperaturas', async () => {
+  const m = medicina({ tipo: 'suelta' });
+  const vieja = await new Promise<IDBDatabase>((ok) => {
+    const r = indexedDB.open('proxima-toma', 1);
+    r.onupgradeneeded = () => {
+      ['personas', 'medicinas', 'apuntes'].forEach((n) => r.result.createObjectStore(n, { keyPath: 'id' }));
+      r.result.createObjectStore('ajustes');
+      r.transaction!.objectStore('medicinas').put(m);
+    };
+    r.onsuccess = () => ok(r.result);
+  });
+  vieja.close();
+  const { a, d } = await abrir();
+  expect([d.medicinas, d.temperaturas]).toEqual([[m], []]);
+  const t = temperatura(h('09:00'), 38.5);
+  await a.guardar({ temperaturas: [t] });
+  expect((await abrir()).d.temperaturas).toEqual([t]);
 });
