@@ -29,7 +29,7 @@ export class Estado {
   readonly errorCarga = signal(false);
   readonly ahora = signal(Date.now());
   readonly ajustes = computed(() => this.datos().ajustes);
-  readonly personas = computed(() => vivos(this.datos().personas));
+  readonly personas = computed(() => vivos(this.datos().personas).sort((a, b) => a.creada - b.creada));
   readonly medicinas = computed(() => vivos(this.datos().medicinas));
   readonly apuntes = computed(() => vivos(this.datos().apuntes));
   /** Persona elegida; null = todas. */

@@ -16,6 +16,8 @@ export interface Persona extends Registro {
   avatar: Avatar;
   duerme: number;
   despierta: number;
+  /** Cuándo se añadió: es su orden en las listas. */
+  creada: number;
 }
 
 export type Pauta =

@@ -396,7 +396,7 @@ html:has(dialog[open]) {
 /* Mensaje al pie */
 .mensaje {
   position: fixed;
-  inset: auto 16px calc(16px + env(safe-area-inset-bottom));
+  inset: auto 16px calc(96px + env(safe-area-inset-bottom));
   margin: 0 auto;
   width: auto;
   max-width: 420px;
@@ -409,11 +409,14 @@ html:has(dialog[open]) {
   align-items: center;
   justify-content: space-between;
   box-shadow: 0 0 0 2px #fff;
+  /* Lo de debajo se puede seguir tocando */
+  pointer-events: none;
 }
 .mensaje:popover-open {
   display: flex;
 }
 .mensaje button {
+  pointer-events: auto;
   background: #ffd447;
   color: #2b1240;
   flex: none;
@@ -607,4 +610,143 @@ dialog.completa header {
 }
 .lista .usada small {
   font-weight: 400;
+}
+
+/* Personas */
+.personas {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0 -6px 6px;
+}
+.personas button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 5px 0 7px;
+  font-size: 13px;
+  border-radius: 16px;
+  background: none;
+}
+.personas button > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-inline: 2px;
+}
+.personas [aria-pressed='true'] {
+  background: var(--suave);
+  color: var(--tinta);
+  font-weight: 700;
+}
+.hueco {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 5px;
+  border: 2px dashed currentColor;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 500;
+}
+pt-anillo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+}
+pt-anillo > * {
+  grid-area: 1 / 1;
+}
+pt-anillo svg {
+  width: 46px;
+  height: 46px;
+}
+pt-anillo .todos {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  background: #2b1240;
+  color: #fff;
+  font-weight: 700;
+}
+pt-anillo i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffd447;
+  border: 2px solid #2b1240;
+}
+.persona {
+  display: grid;
+  grid-template-columns: 1fr 48px;
+  gap: 6px;
+  align-items: center;
+  border-top: 1px solid var(--linea);
+  padding: 6px 0;
+}
+.persona > button:first-child {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  background: none;
+  color: inherit;
+  padding: 4px;
+  font-weight: 400;
+}
+.persona > button[aria-pressed='true'] {
+  background: var(--suave);
+}
+.persona b,
+.persona small {
+  display: block;
+}
+.muestra {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.muestra label {
+  flex: 1;
+}
+.colores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: 6px;
+}
+.colores button {
+  padding: 0;
+  color: #fff;
+  border: 3px solid var(--tarjeta);
+}
+.colores button[aria-pressed='true'],
+.iconos button[aria-pressed='true'] {
+  outline: 3px solid var(--tinta);
+}
+.iconos {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.iconos button {
+  padding: 0;
+  font-size: 23px;
+}
+.iconos button[aria-pressed='true'] {
+  background: var(--suave);
+  color: var(--tinta);
+}
+.iconos button:first-child {
+  font-size: 18px;
+  font-weight: 700;
 }

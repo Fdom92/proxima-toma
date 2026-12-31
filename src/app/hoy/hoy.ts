@@ -5,15 +5,18 @@ import { PtLinea } from '../comun/linea';
 import { textoToma } from '../comun/textos';
 import { textoFecha, textoHora } from '../dominio/tiempo';
 import { resumen } from '../dominio/tomas';
-import { Medicina, Toma } from '../dominio/tipos';
+import { Medicina, Persona, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
 import { PtAnadir } from '../anadir/anadir';
 import { PtFicha } from '../ficha/ficha';
+import { PtFilaPersonas } from '../personas/fila';
+import { PtListaPersonas } from '../personas/lista';
+import { PtPersona } from '../personas/persona';
 import { PtReloj } from '../reloj/reloj';
 
 @Component({
   selector: 'pt-hoy',
-  imports: [Hoja, PtAnadir, PtFicha, PtIcono, PtLinea, PtReloj],
+  imports: [Hoja, PtAnadir, PtFicha, PtIcono, PtFilaPersonas, PtListaPersonas, PtPersona, PtLinea, PtReloj],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="app">
@@ -22,9 +25,24 @@ import { PtReloj } from '../reloj/reloj';
           <h1>Hoy, {{ fecha() }}</h1>
           <div class="resumen">
             <p>{{ cuenta().total ? cuenta().hechas + ' de ' + cuenta().total + ' tomas hechas' : 'Sin tomas hoy' }}</p>
+            @if (estado.persona(); as p) {
+              <button
+                type="button"
+                class="discreto"
+                [attr.aria-label]="'Editar a ' + p.nombre"
+                (click)="persona.set({ editar: p })"
+              >
+                Editar
+              </button>
+            }
           </div>
         </div>
       </div>
+      <pt-fila-personas
+        (anadir)="persona.set({})"
+        (ver)="viendoPersonas.set(true)"
+        (editar)="persona.set({ editar: $event })"
+      />
       <pt-reloj
         [tomas]="estado.hoy()"
         [persona]="estado.persona()"
@@ -76,6 +94,16 @@ import { PtReloj } from '../reloj/reloj';
         </div>
       </pt-hoja>
     }
+    @if (viendoPersonas()) {
+      <pt-lista-personas
+        (cerrar)="viendoPersonas.set(false)"
+        (anadir)="viendoPersonas.set(false); persona.set({})"
+        (editar)="viendoPersonas.set(false); persona.set({ editar: $event })"
+      />
+    }
+    @if (persona(); as p) {
+      <pt-persona [persona]="p.editar ?? null" (cerrar)="persona.set(null)" />
+    }
     @if (toma(); as t) {
       <pt-ficha
         [toma]="t.toma"
@@ -98,6 +126,8 @@ export class PtHoy {
   protected readonly estado = inject(Estado);
   protected readonly toma = signal<{ toma: Toma; hora?: number } | null>(null);
   protected readonly anadiendo = signal<{ minuto?: number; editar?: Medicina } | null>(null);
+  protected readonly viendoPersonas = signal(false);
+  protected readonly persona = signal<{ editar?: Persona } | null>(null);
   protected readonly grupo = signal<Toma[] | null>(null);
 
   protected readonly fecha = computed(() => textoFecha(this.estado.ahora()).replace(',', ''));

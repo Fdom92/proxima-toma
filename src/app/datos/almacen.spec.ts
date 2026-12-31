@@ -21,6 +21,7 @@ it('la primera vez solo hay «Yo»', async () => {
     avatar: { tipo: 'inicial' },
     duerme: 1380,
     despierta: 420,
+    creada: expect.any(Number),
     dispositivo: a.dispositivo,
   });
   expect([d.medicinas, d.apuntes]).toEqual([[], []]);

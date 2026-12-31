@@ -47,6 +47,7 @@ export class Almacen {
         avatar: { tipo: 'inicial' },
         duerme: 1380,
         despierta: 420,
+        creada: Date.now(),
       };
       await this.escribir({ personas: [yo] });
       datos.personas.push(yo);

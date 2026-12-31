@@ -7,6 +7,7 @@ import {
   linkedSignal,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { Hoja } from '../comun/hoja';
 import { PtIcono } from '../comun/iconos';
@@ -16,6 +17,7 @@ import { MINUTO, sumarDias, textoDia, textoHora, textoMinuto } from '../dominio/
 import { siguiente, tomasEntre } from '../dominio/tomas';
 import { Apunte, Medicina, Pauta, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
+import { PtPersona } from '../personas/persona';
 import { normal } from './medicinas';
 import { crearPauta, desdeMedicina, Formulario, formularioNuevo, Tipo } from './pauta';
 import { PtPlanificador } from './planificador';
@@ -26,7 +28,7 @@ const MAX_HORAS = 6;
 /** Añadir una medicación o editar la pauta de una que ya existe. */
 @Component({
   selector: 'pt-anadir',
-  imports: [Hoja, PtIcono, PtPlanificador, PtSelector],
+  imports: [Hoja, PtIcono, PtPersona, PtPlanificador, PtSelector],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pt-hoja [fija]="true" [titulo]="editar() ? 'Editar pauta' : 'Añadir medicación'" (cerrar)="cerrar.emit()">
@@ -166,7 +168,9 @@ const MAX_HORAS = 6;
                 La primera ya está tomada</label
               >
             }
-            <small>{{ sueno() }}</small>
+            <p>
+              {{ sueno() }} <button type="button" class="discreto" (click)="cambiandoSueno.set(true)">Cambiar</button>
+            </p>
           }
           @case ('dias') {
             <label
@@ -251,6 +255,9 @@ const MAX_HORAS = 6;
     @if (eligiendo()) {
       <pt-selector (elegir)="ponerNombre($event)" (cerrar)="eligiendo.set(false)" />
     }
+    @if (cambiandoSueno()) {
+      <pt-persona [persona]="persona()" (cerrar)="cambiandoSueno.set(false)" />
+    }
   `,
 })
 export class PtAnadir {
@@ -281,15 +288,23 @@ export class PtAnadir {
   protected readonly textoMinuto = textoMinuto;
 
   protected readonly eligiendo = signal(false);
+  protected readonly cambiandoSueno = signal(false);
   protected readonly error = signal('');
   private guardando = false;
   /** Próxima toma al abrir, para no mover una pauta que solo cambia de cantidad. */
-  private readonly proxima = linkedSignal(() => (this.editar() ? this.leerProxima(this.editar()!) : null));
+  private readonly proxima = linkedSignal(() => {
+    const m = this.editar();
+    return m ? untracked(() => this.leerProxima(m)) : null;
+  });
+  // Lo que cambie en los datos mientras tanto no borra lo escrito
   protected readonly f = linkedSignal<Formulario>(() => {
     const m = this.editar();
-    const ahora = Date.now();
-    if (m) return desdeMedicina(m, this.proxima(), ahora);
-    return formularioNuevo(ahora, this.estado.persona()?.id ?? this.estado.personas()[0].id, this.minuto());
+    const minuto = this.minuto();
+    return untracked(() => {
+      const ahora = Date.now();
+      if (m) return desdeMedicina(m, this.proxima(), ahora);
+      return formularioNuevo(ahora, (this.estado.persona() ?? this.estado.personas()[0]).id, minuto);
+    });
   });
 
   protected readonly varias = computed(() => this.estado.personas().length > 1);
@@ -355,7 +370,10 @@ export class PtAnadir {
   /** Si esa persona ya la tomaba, se propone la misma cantidad que se apuntó. */
   private proponerCantidad(): void {
     if (this.f().cantidad) return;
-    const antes = this.estado.medicinas().findLast((m) => this.esLaMisma(m));
+    const antes = this.estado
+      .medicinas()
+      .filter((m) => this.esLaMisma(m))
+      .sort((a, b) => b.cambiado - a.cambiado)[0];
     if (antes) this.poner({ cantidad: antes.versiones.at(-1)!.cantidad });
   }
   private esLaMisma(m: Medicina): boolean {

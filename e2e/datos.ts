@@ -13,6 +13,7 @@ export const persona = (id: string, nombre: string, color: number, extra: Partia
   avatar: { tipo: 'inicial' },
   duerme: 1380,
   despierta: 420,
+  creada: color,
   ...extra,
 });
 export const med = (

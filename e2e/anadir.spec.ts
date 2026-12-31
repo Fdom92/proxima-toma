@@ -41,7 +41,8 @@ test('una toma con intervalo; repetirla se apunta en la misma, con su aviso', as
   await page.getByLabel('Máximo en 24 h').fill('3');
   await boton(page, 'Guardar').click();
   await expect(mensaje(page)).toContainText('Paracetamol: tomada a las 12:08. Se puede repetir hoy a las 20:08.');
-  await abrir(page, 'paracetamol'.replace('p', 'P'));
+  // El mensaje no tapa el botón de añadir
+  await abrir(page, 'Paracetamol');
   await expect(page.getByLabel('Cantidad')).toHaveValue('1 g');
   await page.getByLabel('Hora', { exact: true }).fill('12:08');
   await boton(page, 'Guardar').click();
