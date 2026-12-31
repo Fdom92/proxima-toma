@@ -85,7 +85,8 @@ test('cada 8 horas durante 7 días, arrastrando con el dedo sin mover la página
 
   await page.getByLabel('Durante cuántos días').fill('7');
   await boton(page, 'Guardar').click();
-  await expect(mensaje(page)).toContainText('Antibiótico añadida. Siguiente: mañana a las 15:00.');
+  await expect(page.getByRole('dialog')).toContainText('Antibiótico añadida.');
+  await expect(page.getByRole('dialog')).toContainText('Siguiente: mañana a las 15:00.');
 });
 
 test('planificador: −, +, mantener pulsado, tocar la esfera y teclado', async ({ page }) => {
@@ -129,10 +130,11 @@ test('la primera ya está tomada', async ({ page }) => {
   await page.getByLabel('Primera toma').last().blur();
   await page.getByLabel('La primera ya está tomada').check();
   await boton(page, 'Guardar').click();
-  await expect(pin(page, 'Antibiótico, 14:00, Tomada')).toHaveCount(1);
-  await expect(pin(page, 'Antibiótico, 22:00, Pendiente')).toHaveCount(1);
+  await expect(page.getByRole('dialog')).toContainText('Siguiente: hoy a las 22:00.');
+  await expect(page.locator('.pin').filter({ hasText: '14:00' })).toHaveCount(1);
+  await expect(page.locator('.pin').filter({ hasText: '22:00' })).toHaveCount(1);
   // Deshacer quita la medicina y su toma a la vez
-  await mensaje(page).getByRole('button', { name: 'Deshacer' }).click();
+  await boton(page, 'Deshacer').click();
   await expect(page.locator('.pin')).toHaveCount(0);
 });
 
@@ -151,7 +153,8 @@ test('lunes y jueves, dos horas con cantidades distintas', async ({ page }) => {
   await page.locator('.toma').nth(0).getByLabel('Cantidad').fill('1 pastilla');
   await page.screenshot({ path: 'test-results/dias.png' });
   await boton(page, 'Guardar').click();
-  await expect(mensaje(page)).toContainText('Siguiente: mañana a las 09:00');
+  await expect(page.getByRole('dialog')).toContainText('Siguiente: mañana a las 09:00.');
+  await boton(page, 'Ahora no').click();
   await expect(page.locator('.pin')).toHaveCount(0);
   await page.clock.fastForward(10 * 3_600_000);
   await boton(page, /^Registro de hoy/, false).click();

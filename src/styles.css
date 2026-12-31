@@ -750,3 +750,43 @@ pt-anillo i {
   font-size: 18px;
   font-weight: 700;
 }
+
+/* Avisos */
+.nota {
+  border: 1.5px solid var(--linea);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin: 0 0 10px;
+}
+.nota p {
+  margin: 0 0 8px;
+}
+.nota div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.toca {
+  position: fixed;
+  z-index: 5;
+  inset: calc(12px + env(safe-area-inset-top)) 12px auto;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #ffd447;
+  color: #2b1240;
+  border: 3px solid #2b1240;
+  border-radius: 20px;
+  padding: 12px 14px;
+}
+.toca b,
+.toca span {
+  display: block;
+}
+.toca button {
+  background: #2b1240;
+  color: #fff;
+}

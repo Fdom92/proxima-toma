@@ -25,7 +25,13 @@ it('la primera vez solo hay «Yo»', async () => {
     dispositivo: a.dispositivo,
   });
   expect([d.medicinas, d.apuntes]).toEqual([[], []]);
-  expect(d.ajustes).toEqual({ registroAbierto: false, persona: null, copiaAvisada: false, instalarVisto: false });
+  expect(d.ajustes).toEqual({
+    registroAbierto: false,
+    persona: null,
+    copiaAvisada: false,
+    instalarVisto: false,
+    avisos: {},
+  });
 });
 it('«Yo» y el dispositivo son los mismos al reabrir', async () => {
   const uno = await abrir();

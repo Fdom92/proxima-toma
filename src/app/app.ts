@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { PtAvisos } from './avisos/pt-avisos';
 import { PtMensaje } from './comun/mensaje';
 import { Estado } from './estado/estado';
 import { PtHoy } from './hoy/hoy';
 
 @Component({
   selector: 'pt-app',
-  imports: [PtHoy, PtMensaje],
+  imports: [PtHoy, PtAvisos, PtMensaje],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (estado.listo()) {
       <pt-hoy />
+      <pt-avisos />
     } @else if (estado.errorCarga()) {
       <main class="app cuerpo">
         <h1>No se pueden abrir tus datos</h1>

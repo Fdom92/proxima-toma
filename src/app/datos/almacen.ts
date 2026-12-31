@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { AvisosPuestos } from '../dominio/calendario';
 import { Apunte, Medicina, Persona } from '../dominio/tipos';
 
 export interface Ajustes {
@@ -6,6 +7,8 @@ export interface Ajustes {
   persona: string | null;
   copiaAvisada: boolean;
   instalarVisto: boolean;
+  /** Por medicina, lo que se llevó al calendario. */
+  avisos: Record<string, AvisosPuestos>;
 }
 
 /** Todo lo guardado, también lo marcado como borrado. */
@@ -17,7 +20,13 @@ export interface Datos {
 }
 export type Cambios = Partial<Datos>;
 
-export const AJUSTES: Ajustes = { registroAbierto: false, persona: null, copiaAvisada: false, instalarVisto: false };
+export const AJUSTES: Ajustes = {
+  registroAbierto: false,
+  persona: null,
+  copiaAvisada: false,
+  instalarVisto: false,
+  avisos: {},
+};
 
 const BASE = 'proxima-toma';
 const VERSION = 1;

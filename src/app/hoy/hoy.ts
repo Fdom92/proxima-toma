@@ -8,6 +8,7 @@ import { resumen } from '../dominio/tomas';
 import { Medicina, Persona, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
 import { PtAnadir } from '../anadir/anadir';
+import { PtAvisosPendientes } from '../avisos/pt-avisos';
 import { PtFicha } from '../ficha/ficha';
 import { PtFilaPersonas } from '../personas/fila';
 import { PtListaPersonas } from '../personas/lista';
@@ -16,7 +17,18 @@ import { PtReloj } from '../reloj/reloj';
 
 @Component({
   selector: 'pt-hoy',
-  imports: [Hoja, PtAnadir, PtFicha, PtIcono, PtFilaPersonas, PtListaPersonas, PtPersona, PtLinea, PtReloj],
+  imports: [
+    Hoja,
+    PtAnadir,
+    PtFicha,
+    PtAvisosPendientes,
+    PtIcono,
+    PtFilaPersonas,
+    PtListaPersonas,
+    PtPersona,
+    PtLinea,
+    PtReloj,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="app">
@@ -38,6 +50,7 @@ import { PtReloj } from '../reloj/reloj';
           </div>
         </div>
       </div>
+      <pt-avisos-pendientes />
       <pt-fila-personas
         (anadir)="persona.set({})"
         (ver)="viendoPersonas.set(true)"

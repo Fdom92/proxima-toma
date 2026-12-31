@@ -42,15 +42,18 @@ export class Mensaje {
 })
 export class PtMensaje {
   protected readonly mensaje = inject(Mensaje);
+  private readonly raiz: HTMLElement = inject(ElementRef).nativeElement;
   private readonly caja = viewChild.required<ElementRef<HTMLElement>>('caja');
 
   constructor() {
-    // Como «popover» se ve también por encima de una hoja abierta, por ejemplo si falla el guardado
+    // Como «popover» se ve por encima de todo. Con una hoja abierta va dentro de ella: fuera no se podría tocar
     afterRenderEffect(() => {
       const caja = this.caja().nativeElement;
       const hay = this.mensaje.actual();
       if (caja.matches(':popover-open')) caja.hidePopover();
-      if (hay) caja.showPopover();
+      if (!hay) return;
+      [this.raiz, ...document.querySelectorAll('dialog[open]')].at(-1)!.append(caja);
+      caja.showPopover();
     });
   }
 

@@ -9,6 +9,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { AvisosCalendario } from '../avisos/avisos';
+import { avisosPuestos } from '../dominio/calendario';
 import { Hoja } from '../comun/hoja';
 import { PtIcono } from '../comun/iconos';
 import { Mensaje } from '../comun/mensaje';
@@ -263,6 +265,7 @@ const MAX_HORAS = 6;
 export class PtAnadir {
   protected readonly estado = inject(Estado);
   private readonly mensaje = inject(Mensaje);
+  private readonly avisos = inject(AvisosCalendario);
   /** Minuto del día con el que empezar, si se ha tocado un hueco del reloj. */
   readonly minuto = input<number>();
   readonly editar = input<Medicina>();
@@ -460,9 +463,9 @@ export class PtAnadir {
     // Si se miraba a otra persona, se pasa a la de esta medicina para que se vea
     if (this.estado.persona() && this.estado.persona()!.id !== m.personaId) void this.estado.elegir(m.personaId);
     this.cerrar.emit();
-    this.mensaje.mostrar(
-      que.startsWith('Pauta') ? `${que}${cuando}` : `${texto}${que.startsWith('tomada') ? ':' : ''} ${que}${cuando}`,
-      () => this.estado.deshacer(),
-    );
+    const cambio = que.startsWith('Pauta');
+    const frase = cambio ? que : `${texto}${que.startsWith('tomada') ? ':' : ''} ${que}`;
+    if (!cambio && avisosPuestos(m, this.estado.apuntes(), ahora)) void this.avisos.ofrecer(m, frase, cuando.trim());
+    else this.mensaje.mostrar(frase + cuando, () => this.estado.deshacer());
   }
 }

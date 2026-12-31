@@ -101,6 +101,7 @@ export async function sembrar(page: Page, datos: Partial<Datos>, ahora = '2027-0
     persona: null,
     copiaAvisada: true,
     instalarVisto: true,
+    avisos: {},
     ...datos.ajustes,
   };
   await page.evaluate(

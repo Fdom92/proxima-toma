@@ -9,6 +9,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { AvisosCalendario } from '../avisos/avisos';
 import { PtAvatar } from '../comun/avatar';
 import { mayuscula } from '../comun/colores';
 import { Hoja } from '../comun/hoja';
@@ -17,6 +18,7 @@ import { textoPauta, textoToma } from '../comun/textos';
 import { avisosAntes, horaCorregida, horaIndicada, opcionesSiguiente, textoAviso } from '../dominio/apuntar';
 import { HORA, minutoDe, textoDia, textoDuracion, textoHora } from '../dominio/tiempo';
 import { apuntesDe } from '../dominio/tomas';
+import { avisosPuestos } from '../dominio/calendario';
 import { Medicina, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
 
@@ -119,6 +121,11 @@ export const aMinuto = (hhmm: string): number => {
         }
         @if (!pendienteDeConfirmar() && !toma().medicina.parada) {
           <button type="button" (click)="editar.emit(toma().medicina)">Editar pauta</button>
+          @if (conAvisos()) {
+            <button type="button" (click)="cerrar.emit(); avisos.ofrecer(toma().medicina)">
+              Poner avisos en el calendario
+            </button>
+          }
           <button type="button" class="discreto" (click)="dejar()">Dejar de tomar esta medicina</button>
         }
       </div>
@@ -128,6 +135,10 @@ export const aMinuto = (hhmm: string): number => {
 export class PtFicha {
   protected readonly estado = inject(Estado);
   private readonly mensaje = inject(Mensaje);
+  protected readonly avisos = inject(AvisosCalendario);
+  protected readonly conAvisos = computed(() =>
+    avisosPuestos(this.toma().medicina, this.estado.apuntes(), this.estado.ahora()),
+  );
   readonly toma = input.required<Toma>();
   /** Hora ya elegida, si se llega con ella desde «Añadir medicación». */
   readonly horaElegida = input<number>();
