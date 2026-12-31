@@ -44,7 +44,7 @@ const DIAS = 14;
           Tus datos solo están en este móvil. La copia lleva nombres, fotos, medicinas y temperaturas: guárdala en un
           sitio tuyo.
         </p>
-        <button type="button" (click)="guardar()">Guardar una copia</button>
+        <button type="button" (click)="copia.guardar()">Guardar una copia</button>
         <button type="button" (click)="archivo.click()">Importar una copia</button>
         <input
           #archivo
@@ -82,7 +82,7 @@ const DIAS = 14;
 export class PtHistorial {
   protected readonly estado = inject(Estado);
   protected readonly instalacion = inject(Instalacion);
-  private readonly copia = inject(Copia);
+  protected readonly copia = inject(Copia);
   private readonly mensaje = inject(Mensaje);
   readonly cerrar = output<void>();
   readonly abrir = output<Toma>();
@@ -109,10 +109,6 @@ export class PtHistorial {
     const ids = new Set(this.estado.filtradas().map((m) => m.id));
     return this.estado.apuntes().some((a) => ids.has(a.medicinaId) && a.hora < desde);
   });
-
-  protected async guardar(): Promise<void> {
-    if (await this.copia.guardar()) void this.estado.ajustar({ copiaAvisada: true });
-  }
 
   protected async abrirCopia(e: Event): Promise<void> {
     const campo = e.target as HTMLInputElement;

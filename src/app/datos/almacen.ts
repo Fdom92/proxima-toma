@@ -5,7 +5,9 @@ import { Apunte, Medicina, Persona, Temperatura } from '../dominio/tipos';
 export interface Ajustes {
   registroAbierto: boolean;
   persona: string | null;
-  copiaAvisada: boolean;
+  /** Cuándo se guardó la última copia y cuándo se cerró el último recordatorio; 0 = nunca. */
+  ultimaCopia: number;
+  copiaPospuesta: number;
   instalarVisto: boolean;
   bienvenida: boolean;
   /** Por medicina, lo que se llevó al calendario. */
@@ -25,7 +27,8 @@ export type Cambios = Partial<Datos>;
 export const AJUSTES: Ajustes = {
   registroAbierto: false,
   persona: null,
-  copiaAvisada: false,
+  ultimaCopia: 0,
+  copiaPospuesta: 0,
   instalarVisto: false,
   bienvenida: false,
   avisos: {},

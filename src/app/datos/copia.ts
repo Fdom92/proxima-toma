@@ -5,6 +5,17 @@ const APP = 'proxima-toma';
 /** La 2 añade las temperaturas. */
 const VERSION = 2;
 
+const MES = 30 * 24 * 3_600_000;
+
+/** Recordar la copia: con algo que perder, cambios sin copiar y un mes desde la última o desde que se pospuso. */
+export function tocaCopia(d: Datos, ahora: number): boolean {
+  const { ultimaCopia, copiaPospuesta } = d.ajustes;
+  const apuntado = [...d.apuntes, ...d.temperaturas];
+  if (apuntado.filter((x) => !x.borrado).length < 10) return false;
+  if (ahora - Math.max(ultimaCopia, copiaPospuesta) < MES) return false;
+  return [...apuntado, ...d.medicinas, ...d.personas].some((x) => x.cambiado > ultimaCopia);
+}
+
 /** El archivo no es una copia que se pueda usar. */
 export class CopiaNoValida extends Error {}
 
