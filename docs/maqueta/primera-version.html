@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Próxima toma</title>
+<meta name="claude:search" content="Maqueta interactiva en español de una app de medicación familiar. Un reloj de 24 horas muestra las tomas de hoy como pines con nombre y color de persona; al tocarlos se apuntan. Debajo, el registro del día y un botón para añadir medicación con planificador de horario. Incluye historial y repaso de casos de uso. Fondo rosa, reloj azul e índigo. Recordatorio de medicinas.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1233);--ink:light-dark(#2b1240,#f7ecff);--band:light-dark(#ff9bab,#722345);--card:light-dark(#fff,#2b1c49);--soft:light-dark(#ffe6ea,#3b2860);--line:light-dark(#d9a5b4,#7d649f);--go:light-dark(#2b1240,#ffd447);--goink:light-dark(#fff,#2b1240)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.band>*{max-width:1120px;margin-inline:auto}
+.top{background:var(--band)}
+.cols{display:grid;gap:32px 56px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.cols{grid-template-columns:430px minmax(0,1fr);align-items:start}}
+h1{font-size:34px;line-height:1.05;margin:0 0 6px}h2{font-size:32px;line-height:1.1;margin:0 0 12px}h3{font-size:19px;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 12px;max-width:66ch}small{font-size:14px}
+.app{background:var(--card);border-radius:28px;padding:14px 16px 20px;width:100%;max-width:430px;justify-self:center}
+.tabs{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:4px;margin-bottom:12px}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:12px}
+button{border:0;background:var(--soft);padding:8px 14px;cursor:pointer;font-weight:500}
+input,select{border:1.5px solid var(--line);background:var(--card);padding:6px 10px;width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible,[role=slider]:focus-visible{outline:3px solid #4a5cff;outline-offset:2px}
+.tabs button{background:none;padding:8px 4px}.tabs [aria-selected=true]{background:var(--soft);font-weight:700}
+[aria-pressed=true]{background:var(--go);color:var(--goink)}
+.go{background:var(--go);color:var(--goink);font-size:19px;font-weight:700;min-height:60px;width:100%;border-radius:30px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stackd{display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:15px}
+.mid{text-align:center}
+#dHoy{max-width:410px;width:calc(100% + 20px);margin-inline:-10px}#dHoy [data-pin]{cursor:pointer}#dHoy [data-pin]:focus-visible{outline:none}#dHoy [data-pin]:focus-visible .hd{stroke:#4a5cff;stroke-width:5}
+.ics{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.ics button{padding:6px;display:grid;place-items:center}.ics svg{width:28px;height:28px}
+.ppl{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding:3px}
+.ppl button{flex:none;display:grid;justify-items:center;gap:2px;padding:6px 8px;font-size:14px;min-width:62px;background:none}
+.ppl [aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
+.av{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#fff;font-weight:700;font-size:16px;line-height:1}
+.who{display:inline-flex;gap:8px;align-items:center;font-size:19px;font-weight:700}
+.dial{display:block;width:100%;max-width:370px;margin:0 auto;user-select:none;-webkit-user-select:none}
+.dial text{font-family:Rubik,system-ui,sans-serif}
+.pill{cursor:grab;touch-action:none}
+.pill.fixed{cursor:default;touch-action:auto}
+.warn{background:#ffd447;color:#2b1240;border-radius:16px;padding:14px}
+.warn button{background:#2b1240;color:#fff}.warn button+button{background:#fff;color:#2b1240}
+.ok{font-weight:700;font-size:18px;margin:0}
+.med{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;padding:8px 12px;font-weight:400}
+.med b,.med small{display:block}.med>span:last-child{text-align:right;font-weight:700}
+.opt{display:grid;grid-template-columns:56px 1fr 74px;gap:10px;align-items:center;width:100%;text-align:left}
+.strip{position:relative;height:18px;border-radius:9px;background:#bfe6ff;overflow:hidden}
+.strip i{position:absolute;inset-block:0;background:#2c2a72}.strip b{position:absolute;top:3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;border:3px solid #e0244f}
+.opt small{text-align:right}
+.log{display:grid;grid-template-columns:104px 1fr 44px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.log button{padding:0}.log input{padding:6px 8px}input[type=time]::-webkit-calendar-picker-indicator{display:none}
+.log b,.log small{display:block}
+dialog{border:0;border-radius:24px;background:var(--card);color:var(--ink);width:min(420px,calc(100vw - 32px));padding:20px}dialog::backdrop{background:#1d1233b0}
+#toast{position:fixed;inset:auto 16px 16px;margin:auto;max-width:420px;background:#2b1240;color:#fff;border-radius:18px;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;z-index:5}
+#toast button{background:#ffd447;color:#2b1240;flex:none}
+.say section{margin-bottom:26px}.say ul{margin:0;padding-left:20px}.say li{margin-bottom:5px;max-width:62ch}
+.cases{display:grid;gap:36px 56px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:800px){.cases{grid-template-columns:1fr 1fr}}
+dl{margin:0}dt{font-weight:700;margin-top:14px}dd{margin:2px 0 0;max-width:60ch}
+.night{background:#2c2a72;color:#fff}
+
+.hd1{display:flex;gap:10px;align-items:start;justify-content:space-between;margin-bottom:10px}.hd1 h2{font-size:23px;margin:0}.hd1 p{margin:2px 0 0}
+.ib{flex:none;width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%}
+#dHoy{max-width:410px;width:calc(100% + 24px);margin-inline:-12px}#dHoy [data-g]{cursor:pointer}#dHoy [data-g]:focus{outline:none}#dHoy [data-g]:focus-visible .hd{stroke:#4a5cff;stroke-width:5}
+.reg{display:grid;grid-template-columns:52px 12px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;font-weight:400;background:none;border-radius:0;border-top:1px solid var(--line);padding:9px 4px}
+.reg b,.reg small{display:block}.reg i{width:12px;height:36px;border-radius:6px}.reg .st{font-weight:700;font-size:15px;text-align:right}
+.tag{padding:4px 10px;border-radius:20px;background:#0b7a4b;color:#fff}
+#tg{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;margin-top:8px;padding:10px 14px}#tg b,#tg small{display:block}#tg b{font-size:18px}#tg small{font-weight:400}#tg svg{flex:none}#tg[aria-expanded=true] svg{transform:rotate(180deg)}
+.ppl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;overflow:visible;padding:0;margin:0 -6px 6px}
+.ppl button{min-width:0;padding:5px 0 7px;font-size:13px;gap:3px;border-radius:16px}.ppl button span.nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline:2px}
+.ppl [aria-pressed=true]{box-shadow:none;background:var(--soft)}
+.pa{display:block;width:46px;height:46px}.pa text{font-family:Rubik,system-ui,sans-serif}
+.sumr{display:flex;align-items:center;gap:4px;min-height:44px}.sumr p{margin:0}#edp{padding:8px;margin:0;font-size:15px}
+.pr{display:grid;grid-template-columns:1fr 48px;gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0}.pr>button:first-child{display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:center;text-align:left;background:none;padding:4px;font-weight:400}.pr b,.pr small{display:block}.pr [aria-pressed=true]{background:var(--soft)!important;color:var(--ink)}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.sw button{padding:0;aspect-ratio:1;min-height:0;border-radius:50%;color:#fff;font-size:14px;border:3px solid var(--card)}.sw button[aria-pressed=true]{outline:3px solid var(--ink);color:#fff}
+.em{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.em button{padding:0;font-size:23px}.em button[aria-pressed=true]{background:var(--soft);outline:3px solid var(--ink)}.em button:first-child{font-size:18px;font-weight:700}
+.prev{display:flex;gap:14px;align-items:center}.prev .pa{width:72px;height:72px;flex:none}.prev label{flex:1}
+.stp{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:end}.stp button{min-height:60px;padding:0;font-size:32px;line-height:1;background:var(--go);color:var(--goink);border-radius:20px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stp input{min-height:60px;padding:6px 2px;font-size:23px;font-weight:700;text-align:center}.stp label{text-align:center}.stp input::-webkit-date-and-time-value{text-align:center}#dPlan .free{cursor:pointer}
+#anb{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;text-align:left;border:1.5px solid var(--line);background:var(--card);font-size:18px}#anb.no{font-weight:400}
+#pick{height:92dvh;padding:0;overflow:hidden}#pick[open]{display:flex;flex-direction:column}.ptop{padding:20px 20px 12px;display:grid;gap:12px;border-bottom:1px solid var(--line);flex:none}#mq{min-height:50px;font-size:17px}
+#ml{overflow-y:auto;flex:1;padding:0 20px 28px;overscroll-behavior:contain}#ml h4{margin:20px 0 6px;font-size:15px;font-weight:700}
+#ml div{display:flex;flex-wrap:wrap;gap:8px}#ml button{padding:8px 14px;border-radius:22px;text-align:left;font-weight:500}#ml .use{width:100%;border-radius:14px;background:var(--go);color:var(--goink);margin-top:16px;min-height:52px;overflow-wrap:anywhere}#ml .use.soft{background:none;color:var(--ink);border:1.5px dashed var(--line)}
+#ml .old{width:100%;border-radius:14px;display:flex;justify-content:space-between;gap:10px;align-items:center}#ml .old small{font-weight:400}
+.chk input{accent-color:var(--go)}
+.stick{position:sticky;bottom:10px;z-index:2;box-shadow:0 0 0 6px var(--card)}
+.quiet{background:none;text-decoration:underline;font-weight:400}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.seg button{padding:8px 4px;font-size:15px}
+.shead{display:flex;gap:12px;align-items:center;justify-content:space-between}.shead h3{margin:0;font-size:21px}.shead h3:focus{outline:none}
+dialog{max-height:92dvh;overflow:auto}.chk{display:flex;gap:10px;align-items:center}.chk input{width:22px;min-height:22px;flex:none}
+fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:4px;font-size:15px}
+</style></head><body>
+<div class="band top"><div class="cols">
+<main class="app">
+ <div class="hd1"><div><h2 id="date"></h2><div class="sumr"><p id="sum"></p><button class="quiet" id="edp" hidden>Editar</button></div></div><button class="ib" id="bh" aria-label="Historial" title="Historial"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v5h5M4.500 10a8 8 0 1 1-.4 4M12 8v4.500l3 2"/></svg></button></div>
+ <div class="ppl" id="ppl" role="group" aria-label="Persona"></div>
+ <svg class="dial" id="dHoy" viewBox="0 0 400 430" role="group" aria-label="Tomas de hoy en un reloj de 24 horas"></svg>
+ <p class="mid" id="tom" style="margin:4px auto 12px"></p>
+ <div id="late"></div>
+ <button id="tg" aria-expanded="false" aria-controls="reg"><span><b>Registro de hoy</b><small id="tgs"></small></span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div id="reg" hidden></div>
+ <button class="go stick" id="add" style="margin-top:14px">Añadir medicación</button>
+</main>
+<div class="say">
+ <h1>Próxima toma</h1>
+ <p>Maqueta para probar: toca un pin, apunta una toma o añade una medicación. Los datos son inventados y nada se guarda.</p>
+ <section><h3>Hoy, en un solo reloj</h3><ul>
+  <li>Una vuelta es el día de hoy, de 00:00 a 24:00. A medianoche empieza otro.</li>
+  <li>Cada pin lleva la medicina, la hora y el color de su persona. Con ✓, ya tomada.</li>
+  <li>Las tomas que coinciden, con menos de media hora entre ellas, comparten un cuadro más grande.</li>
+  <li>Al elegir una persona solo quedan sus pines, y puedes editarla o quitarla.</li>
+  <li>La fila de personas ocupa siempre una línea. Si hay más de cuatro, «Más» abre la lista completa.</li>
+  <li>Cada persona elige su color y pone su inicial, un icono o una foto. Sus pines llevan ese color.</li>
+  <li>Con una persona elegida, el reloj se tiñe de su color. Con todas, vuelve al azul.</li>
+  <li>El anillo de cada persona se llena según avanza su día. El punto amarillo avisa de que le toca algo.</li>
+  <li>El centro dice qué toca ahora o cuánto falta.</li></ul></section>
+ <section><h3>Tocar un pin</h3><ul>
+  <li>Se abre su ficha: «Tomada ahora», «Fue a otra hora» o «No se tomó».</li>
+  <li>Si es pronto o pasa del máximo, avisa antes de apuntar.</li>
+  <li>Si una toma de «cada X horas» va tarde, eliges entre contar desde ahora o mantener el plan.</li></ul></section>
+ <section><h3>Registro de hoy</h3><ul>
+  <li>Empieza plegado y solo dice cuántas quedan. Al tocarlo se despliega.</li>
+  <li>Todas las tomas del día en orden, con su estado: tomada, pendiente o no tomada.</li>
+  <li>Lo que quedó sin apuntar ayer aparece encima, siempre visible, para que no se pierda a medianoche.</li></ul></section>
+ <section><h3>Añadir medicación</h3><ul>
+  <li>La medicina se busca en una lista por grupos, con las ya usadas en casa arriba. Si no está, la escribes.</li>
+  <li><b>Una toma:</b> la apuntas y, si quieres, pones cuándo se puede repetir.</li>
+  <li><b>Cada X horas:</b> aparece el reloj. Mueves la primera toma arrastrándola, tocando una hora o con − y +, y las demás la siguen.</li>
+  <li><b>Por días:</b> cada día, cada varios días o días sueltos, a la hora que digas.</li></ul></section>
+ <section style="margin:0"><h3>Historial, en el icono de arriba</h3><ul>
+  <li>Los días anteriores, por persona. Se corrige la hora, se añade una nota o se borra.</li></ul></section>
+</div></div></div>
+
+<div class="band"><div><h2>Cubre el uso diario, pero no todos los casos</h2>
+<p>Este es el repaso con el diseño de una sola pantalla.</p></div>
+<div class="cases" style="margin-top:28px"><section><h3>Cubierto y se puede probar</h3><dl>
+<dt>Se la acabo de dar</dt><dd>«Una toma», con el tiempo mínimo para repetir si lo hay.</dd>
+<dt>Me dicen cada 8 horas y elijo cuándo empezar</dt><dd>El reloj compara con las horas de sueño y propone un inicio.</dd>
+<dt>Ya empecé el tratamiento</dt><dd>Marcas que la primera ya está tomada.</dd>
+<dt>Tratamientos que terminan</dt><dd>Duración en días. Al acabar dejan de salir.</dd>
+<dt>Lunes y jueves, un día sí y otro no, o varias horas fijas</dt><dd>«Por días».</dd>
+<dt>Olvidos, retrasos y errores</dt><dd>Otra hora, no tomada, corregir, borrar y deshacer.</dd>
+<dt>Varias personas, hermanos con la misma medicina</dt><dd>Color, horas de sueño y cuentas separadas.</dd>
+</dl></section>
+<section><h3>Falta en la maqueta, entra en la primera versión</h3><dl>
+<dt>Avisos en el calendario del móvil</dt><dd>Se añadirán al guardar una medicación.</dd>
+<dt>Copia de seguridad</dt><dd>Irá dentro del historial.</dd>
+<dt>Cantidad distinta según la hora</dt><dd>Media por la mañana y una por la noche. Ahora hay una sola cantidad por medicina.</dd>
+<dt>Cambiar la pauta de una medicina</dt><dd>Por ahora se deja de tomar y se añade otra vez.</dd>
+</dl></section></div></div>
+
+<div class="band night"><div class="cases"><section><h3>Funciona con límites</h3><dl>
+<dt>Avisos con la app cerrada</dt><dd>Los da el calendario. Dependen del volumen y los permisos del móvil, y si cambia la pauta hay que volver a añadirlos.</dd>
+<dt>Dos cuidadores con dos móviles</dt><dd>La primera versión es para un solo móvil: los dos cuidadores tienen que usar el mismo o avisarse.</dd>
+<dt>El mismo principio activo en dos productos</dt><dd>La app no conoce la composición: no detecta que un antigripal también lleva paracetamol.</dd>
+<dt>Tomas alrededor de medianoche</dt><dd>La de las 00:30 ya es de mañana. Sale escrita debajo del reloj.</dd>
+</dl></section><section><h3>Fuera de la primera versión</h3><dl>
+<dt>Pautas que cambian solas</dt><dd>Dosis que bajan cada semana, o 21 días sí y 7 no.</dd>
+<dt>Dosis según una medición</dt><dd>Insulina o anticoagulantes. Requieren un seguimiento médico propio.</dd>
+<dt>Calcular dosis o detectar interacciones</dt><dd>La app no da consejo médico.</dd>
+<dt>Control de existencias</dt><dd>Saber cuántas pastillas quedan y cuándo comprar.</dd>
+</dl></section></div></div>
+
+<dialog id="sh" aria-label="Detalle"></dialog>
+<dialog id="dlg" aria-labelledby="dlgt"><form class="stackd" id="fadd"><div class="shead"><h3 id="dlgt">Añadir medicación</h3><button type="button" class="ib" data-close aria-label="Cerrar">✕</button></div>
+<div style="display:grid;gap:4px"><span id="anl" style="font-size:15px">Medicina</span><button type="button" id="anb" aria-labelledby="anl ant" aria-haspopup="dialog"><span id="ant"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><input type="hidden" id="an"></div>
+<div class="two"><label>Para quién<select id="aw"></select></label><label>Cantidad<input id="aq" placeholder="Opcional" maxlength="20"></label></div>
+<fieldset><legend>¿Cuántas veces?</legend><div class="seg"><button type="button" data-kind="once">Una toma</button><button type="button" data-kind="cada">Cada X horas</button><button type="button" data-kind="dias">Por días</button></div></fieldset>
+<div id="konce" class="stackd"><div class="two"><label>Hora<input type="time" id="ot"></label><label>Esta toma<select id="os"><option value="ya">Ya se tomó</option><option value="prev">Está prevista</option></select></label></div>
+ <div class="two"><label>Repetir tras (horas)<input id="oe" type="number" min="1" max="72" inputmode="numeric" placeholder="Opcional"></label><label>Máximo en 24 h<input id="om" type="number" min="1" max="24" inputmode="numeric" placeholder="Opcional"></label></div></div>
+<div id="kcada" class="stackd"><div class="row" id="ints"></div>
+ <svg class="dial" id="dPlan" viewBox="0 0 360 360" role="group" aria-label="Reloj para elegir la primera toma"></svg>
+ <small class="mid">Arrastra una pastilla, toca una hora del reloj o usa − y +.</small>
+ <div class="stp"><button type="button" id="mn" aria-label="Empezar 15 minutos antes">−</button><label>Primera toma<input type="time" id="start"></label><button type="button" id="mx" aria-label="Empezar 15 minutos después">+</button></div>
+ <p class="mid" id="verdict" style="margin:0 auto" aria-live="polite"></p><button type="button" id="best"></button>
+ <button type="button" id="nowb">Empiezo ahora</button>
+ <label class="chk"><input type="checkbox" id="first"> La primera ya está tomada</label>
+ <button type="button" class="quiet" id="sleep"></button></div>
+<div id="kdias" class="stackd"><label>Qué días<select id="dk"><option value="1">Todos los días</option><option value="2">Un día sí y otro no</option><option value="n">Cada varios días</option><option value="w">Días de la semana</option></select></label>
+ <label id="dnl">Cada cuántos días<input type="number" id="dn" min="2" max="90" value="7" inputmode="numeric"></label><div class="row" id="days"></div><div class="row" id="times"></div></div>
+<label id="durl">Duración<select id="dur"><option value="0">Sin fecha de fin</option><option value="3">3 días</option><option value="5">5 días</option><option value="7">7 días</option><option value="10">10 días</option></select></label>
+<small>Copia la pauta del prospecto o de lo que te haya dicho el médico.</small>
+<button class="go">Guardar</button></form></dialog>
+<dialog id="pick" aria-labelledby="pickt"><div class="ptop"><div class="shead"><h3 id="pickt">¿Qué medicina?</h3><button type="button" class="ib" data-close aria-label="Cerrar">✕</button></div>
+<input id="mq" type="search" maxlength="30" autocomplete="off" enterkeyhint="done" placeholder="Busca o escribe otra" aria-label="Buscar o escribir una medicina"></div><div id="ml"></div></dialog>
+<dialog id="dlgp" aria-labelledby="dlgpt"><form class="stackd" id="fper"><div class="shead"><h3 id="dlgpt"></h3><button type="button" class="ib" data-close aria-label="Cerrar">✕</button></div>
+<div class="prev"><span id="pv"></span><label>Nombre<input id="nn" required maxlength="14" autocomplete="off"></label></div>
+<fieldset><legend>Color de sus pines</legend><div class="sw" id="sw"></div></fieldset>
+<fieldset><legend>Inicial o icono</legend><div class="em" id="em"></div></fieldset>
+<label>O una foto<input type="file" id="pf" accept="image/*"></label><button type="button" id="nof">Quitar la foto</button>
+<div class="two"><label>Se duerme<input type="time" id="n0" required></label><label>Se levanta<input type="time" id="n1" required></label></div>
+<small>Las horas de sueño ayudan a planificar tomas que no despierten.</small><button class="go">Guardar</button><button type="button" id="delp"></button></form></dialog>
+<div id="toast" role="status" hidden><span></span><button>Deshacer</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),H=36e5,D=864e5,M=6e4,N=()=>Date.now();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const p2=n=>String(n).padStart(2,'0'),hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+const mm=m=>p2(Math.floor(m/60))+':'+p2(m%60),toM=s=>{const[a,b]=s.split(':');return a*60+ +b},mod=(a,n=1440)=>((a%n)+n)%n;
+const mins=t=>{const d=new Date(t);return d.getHours()*60+d.getMinutes()};
+const dur=ms=>{const m=Math.max(0,Math.round(ms/M));return m>=2880?Math.floor(m/1440)+' días':m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min'};
+const at=(m,base=N())=>{const d=new Date(base);d.setHours(0,m,0,0);return +d},add=(t,k)=>at(0,at(0,t)+k*D+2*H);
+const idx=t=>{const d=new Date(t);return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/D)};
+const long=t=>new Date(t).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+const day=t=>{const k=idx(t)-idx(N());return k===0?'hoy':k===1?'mañana':k===-1?'ayer':long(t)},cp=s=>s[0].toUpperCase()+s.slice(1);
+const DL=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],wd=t=>(new Date(t).getDay()+6)%7;
+const COL=['#3d4fe0','#c9244f','#9a4600','#0b7a4b','#7d25d0','#00697f','#a3157a','#4f5b00'];
+let S={id:50,who:'',people:[{n:'Yo',c:0,s0:1380,s1:420},{n:'Martín',c:1,s0:1260,s1:450},{n:'Lucía',c:2,ic:'👧',s0:1230,s1:450},{n:'Mamá',c:3,s0:1380,s1:480}],meds:[],log:[]};
+const L=(m,t,x={})=>S.log.push({k:S.id++,m,t,slot:t,...x});
+{ // Datos de ejemplo, colocados alrededor de la hora actual
+ const y=add(N(),-3),T=[1,2,3,4,5,6];
+ S.meds=[{id:1,n:'Paracetamol',w:'Martín',q:'5 ml',kind:'once',every:8,max:3},{id:2,n:'Antibiótico',w:'Yo',q:'1 cápsula',kind:'cada',every:8,from:at(420,y),end:at(420,y)+7*D},
+  {id:3,n:'Tensión',w:'Mamá',q:'1 pastilla',kind:'dias',nd:1,times:[540],from:y},{id:4,n:'Vitamina D',w:'Lucía',q:'4 gotas',kind:'dias',nd:1,times:[540],from:y},{id:5,n:'Vitamina D',w:'Martín',q:'4 gotas',kind:'dias',nd:1,times:[555],from:y},{id:6,n:'Colirio',w:'Mamá',q:'1 gota',kind:'dias',nd:1,times:[840,1290],from:y}];
+ L(1,N()-5.7*H);L(1,N()-15*H);
+ for(let t=S.meds[1].from;t<=N();t+=8*H)if(N()-t>2*H)L(2,t);
+ for(const m of S.meds.slice(2))for(let k=-3;k<=0;k++)for(const x of m.times){const t=at(x,add(N(),k));if(N()-t>H)L(m.id,t)}
+}
+const med=i=>S.meds.find(m=>m.id===i),per=n=>S.people.find(p=>p.n===n)||S.people[0],colr=n=>COL[(per(n).c??S.people.indexOf(per(n)))%COL.length];
+let cid=0;
+// Contenido del avatar: foto, icono o inicial
+const inner=(p,x,y,R)=>{const c=COL[p.c%COL.length],k='a'+cid++;return`<circle cx="${x}" cy="${y}" r="${R}" fill="${c}"/>`+(p.img?`<clipPath id="${k}"><circle cx="${x}" cy="${y}" r="${R}"/></clipPath><image href="${esc(p.img)}" x="${x-R}" y="${y-R}" width="${2*R}" height="${2*R}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${k})"/>`:`<text x="${x}" y="${y+R*(p.ic?.38:.35)}" text-anchor="middle" font-size="${R*(p.ic?1.15:1)}" font-weight="700" fill="#fff">${esc(p.ic||[...(p.n||'?')][0].toUpperCase())}</text>`)};
+const av=n=>`<svg class="pa" style="width:38px;height:38px;flex:none" viewBox="0 0 38 38" aria-hidden="true">${inner(per(n),19,19,18)}</svg>`;
+const of=m=>S.log.filter(e=>e.m===m.id).sort((a,b)=>b.t-a.t),taken=m=>of(m).filter(e=>!e.skip);
+const next=m=>{const e=of(m)[0];if(m.kind==='once')return e?(m.every?e.t+m.every*H:null):m.from;return e?(e.skip||e.keep?e.slot:e.t)+m.every*H:m.from};
+
+// Tomas pendientes de una medicina entre dos momentos
+function pend(m,a,b){const o=[],now=N();if(m.off)return o;const push=(t,st)=>t>=a&&t<b&&(!m.end||t<m.end)&&o.push({m,t,st:st||(t<=now?'due':'next')});
+ if(m.kind==='once'){const n=next(m);if(n)push(n,of(m).length?'can':0)}
+ else if(m.kind==='cada'){let t=next(m);push(t);for(t+=m.every*H;t<b;t+=m.every*H)if(t>now)push(t)}
+ else for(let d=at(0,a);d<b;d=add(d,1)){if(m.nd?(idx(d)-idx(m.from))%m.nd:!m.days.includes(wd(d)))continue;for(const x of m.times){const t=at(x,d);if(t>=m.from&&!of(m).some(e=>e.slot===t))push(t)}}
+ return o}
+const mine=()=>S.meds.filter(m=>!S.who||m.w===S.who);
+function rows(a,b,ms=mine()){const o=[];for(const m of ms){for(const e of of(m))if(e.t>=a&&e.t<b)o.push({m,t:e.t,st:e.skip?'no':'ok',e});o.push(...pend(m,a,b))}return o.sort((x,y)=>x.t-y.t)}
+
+const C=180,pt=(m,r)=>{const a=(m/4-180)*Math.PI/180;return[C+r*Math.sin(a),C-r*Math.cos(a)]},f=a=>a.map(v=>v.toFixed(1)).join(' ');
+const arc=(a,b,r)=>{const w=mod(b-a)||1439;return`M${f(pt(a,r))}A${r} ${r} 0 ${w>720?1:0} 1 ${f(pt(a+w,r))}`};
+let Z=S.people[0];const inS=m=>{const x=mod(m-Z.s0);return x>0&&x<mod(Z.s1-Z.s0)};
+const cut=(s,n)=>[...s].length>n?[...s].slice(0,n-1).join('')+'…':s;
+// Con una persona elegida, el día y la noche toman su color; con todas, cielo azul
+let tint=null;
+function face(R,nr){const fd=tint?`color-mix(in srgb,${tint} 24%,#fff)`:'#bfe6ff',fn=tint?`color-mix(in srgb,${tint} 48%,#12081f)`:'#2c2a72';let s=`<circle class="free" cx="180" cy="180" r="${R}" style="fill:${fd}"/><path class="free" d="${arc(Z.s0,Z.s1,R)}L180 180Z" style="fill:${fn}"/>`;
+ for(let h=0;h<24;h++){const g=h%3===0,o=inS(h*60)?'#fff':'#2b1240';s+=`<path d="M${f(pt(h*60,R-3))}L${f(pt(h*60,g?R-10:R-7))}" stroke="${o}" stroke-width="${g?2.5:1.2}"/>`;if(g){const[x,y]=pt(h*60,nr),out=nr>R;s+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="500" fill="${out?'var(--ink)':o}" pointer-events="none">${h}</text>`}}return s}
+
+// Avatar con anillo: parte del día ya hecha; punto amarillo si le toca algo ahora
+function ring(n,num,ms=S.meds.filter(m=>m.w===n)){const R=rows(at(0),add(N(),1),ms),t=R.filter(r=>r.st!=='can').length,k=R.filter(r=>r.st==='ok'||r.st==='no').length,due=R.some(r=>r.st==='due')||rows(add(N(),-1),at(0),ms).some(r=>r.st==='due'),c=n?colr(n):'var(--ink)',L=2*Math.PI*20;
+ return`<svg class="pa" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="20" fill="none" stroke="var(--line)" stroke-width="3" opacity=".45"/>${t?`<circle cx="23" cy="23" r="20" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${k?L*k/t:0} ${L}" ${k?'':'opacity="0"'} transform="rotate(-90 23 23)"/>`:''}${n?inner(per(n),23,23,16.5):`<circle cx="23" cy="23" r="16" fill="#2b1240"/><text x="23" y="28.5" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${num}</text>`}${due?'<circle cx="38" cy="8" r="6.5" fill="#ffd447" stroke="#2b1240" stroke-width="2"/>':''}</svg>`}
+const plus=t=>`<svg class="pa" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="17" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 4"/><text x="23" y="${t.length>1?28:30}" text-anchor="middle" font-size="${t.length>1?14:21}" font-weight="500" fill="var(--ink)">${t}</text></svg>`;
+function pinfo(p){const ms=S.meds.filter(m=>m.w===p.n),R=rows(at(0),add(N(),1),ms),d=R.find(r=>r.st==='due'),x=R.find(r=>r.st==='next');return d?'toca ahora: '+d.m.n:x?x.m.n+' a las '+hm(x.t):R.length?'nada pendiente hoy':'sin tomas hoy'}
+function people(q=''){sheet('Personas',(S.people.length>8?`<label>Buscar<input id="pq" value="${esc(q)}" autocomplete="off"></label>`:'')+'<div id="pl"></div><button class="go" id="padd">Añadir persona</button>');
+ const list=()=>{const k=($('pq')?.value||'').trim().toLowerCase();$('pl').innerHTML=S.people.filter(p=>p.n.toLowerCase().includes(k)).map(p=>`<div class="pr"><button data-pick="${esc(p.n)}" aria-pressed="${S.who===p.n}">${ring(p.n)}<span><b>${esc(p.n)}</b><small>${esc(cp(pinfo(p)))}</small></span></button><button class="ib" data-pe="${esc(p.n)}" aria-label="Editar a ${esc(p.n)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></button></div>`).join('')||'<p>Nadie con ese nombre.</p>'};list();if($('pq'))$('pq').oninput=list;$('padd').onclick=()=>{sh.close();person()}}
+let G=[];
+function draw(){const now=N(),a=at(0),b=add(now,1),R=rows(a,b),ok=R.filter(r=>r.st==='ok').length,todo=R.filter(r=>r.st!=='can').length;
+ $('date').textContent='Hoy, '+long(now).replace(',','');$('sum').textContent=todo?ok+' de '+todo+' tomas hechas':'Sin tomas hoy';
+ // Fila de altura fija: Todos, hasta 4 personas y un último botón (añadir o ver el resto)
+ const all=S.people,vis=all.slice(0,all.length>4?3:4),sp=all.find(p=>p.n===S.who);if(all.length>4){if(sp&&!vis.includes(sp))vis.push(sp);else vis.push(all[3])}
+ const rest=all.length-vis.length;
+ $('ppl').innerHTML=(all.length>1?`<button data-p="" aria-pressed="${!S.who}">${ring('',all.length,S.meds)}<span class="nm">Todos</span></button>`:'')+vis.map(p=>`<button data-p="${esc(p.n)}" aria-pressed="${S.who===p.n}" aria-label="${esc(p.n+', '+pinfo(p))}">${ring(p.n)}<span class="nm">${esc(p.n)}</span></button>`).join('')+(rest?`<button id="more" aria-label="Ver las ${all.length} personas">${plus('+'+rest)}<span class="nm">Más</span></button>`:`<button id="addp">${plus('+')}<span class="nm">Añadir</span></button>`);
+ Z=per(S.who||'Yo');$('edp').hidden=!S.who;$('edp').setAttribute('aria-label','Editar a '+S.who);
+ // Agrupar las tomas que coinciden
+ G=[];for(const r of R){const g=G.at(-1);if(g&&r.t-g.t<30*M)g.r.push(r);else G.push({t:r.t,r:[r]})}
+ const R0=92,one=!!S.who||S.people.length<2;
+ for(const g of G){g.w=106;const n=g.r.length;g.v=n===1?1:Math.min(n,3);g.h=n===1?38:g.v*23+6;const m=n===1?mins(g.t):(mins(g.t)+mins(g.r.at(-1).t))/2;g.m=m;g.b=m/4+180}
+ const xy=g=>{const q=g.b*Math.PI/180;return[180+(198-g.w/2)*Math.sin(q),180-(212-g.h/2)*Math.cos(q)]};
+ for(let k=0;k<200;k++)for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++){const[x,y]=xy(G[i]),[u,v]=xy(G[j]);if(Math.abs(x-u)<(G[i].w+G[j].w)/2+3&&Math.abs(y-v)<(G[i].h+G[j].h)/2+4){const q=mod(G[j].b-G[i].b+180,360)-180>=0?.7:-.7;G[i].b-=q;G[j].b+=q}}
+ tint=S.who&&S.people.length>1?colr(S.who):null;let s=face(R0,R0-21);
+ s+=`<path d="M180 180L${f(pt(mins(now),R0+3))}" stroke="#ffd447" stroke-width="7" stroke-linecap="round"/><path d="M180 180L${f(pt(mins(now),R0+3))}" stroke="#2b1240" stroke-width="3" stroke-linecap="round"/>`;
+ const mark=r=>r.st==='ok'?'✓ ':r.st==='no'?'✕ ':'';
+ G.forEach(g=>{const[x,y]=xy(g);s+=g.r.map(r=>`<path d="M${f(pt(mins(r.t),R0-4))}L${f([x,y])}" stroke="${colr(r.m.w)}" stroke-width="3"/><circle cx="${pt(mins(r.t),R0-4)[0]}" cy="${pt(mins(r.t),R0-4)[1]}" r="4.5" fill="${colr(r.m.w)}" stroke="#fff" stroke-width="1.5"/>`).join('')});
+ G.forEach((g,i)=>{const[x,y]=xy(g),n=g.r.length,due=g.r.some(r=>r.st==='due'),l=-g.w/2,t=-g.h/2;
+  s+=`<g data-g="${i}" tabindex="0" role="button" aria-label="${esc(g.r.map(r=>r.m.n+' de '+r.m.w+', '+hm(r.t)+', '+ST(r)).join('; '))}"><g transform="translate(${f([x,y])})">`;
+  if(n===1){const r=g.r[0];s+=`<rect class="hd" x="${l}" y="${t}" width="${g.w}" height="${g.h}" rx="11" fill="${colr(r.m.w)}" stroke="${due?'#ffd447':'#fff'}" stroke-width="${due?4:1.5}"/><text y="-3" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">${esc(cut(r.m.n,13))}</text><text y="13" text-anchor="middle" font-size="13" fill="#fff">${mark(r)}${r.st==='can'?'desde ':''}${hm(r.t)}${one||r.st==='can'?'':' '+esc(cut(r.m.w,7))}</text>`}
+  else{s+=`<rect class="hd" x="${l}" y="${t}" width="${g.w}" height="${g.h}" rx="11" fill="#fff" stroke="${due?'#ffd447':'#2b1240'}" stroke-width="${due?4:2}"/>`;
+   for(let k=0;k<g.v;k++){const more=n>3&&k===2,r=g.r[k],yy=t+3+k*23;s+=`<rect x="${l+3}" y="${yy+.5}" width="${g.w-6}" height="22" rx="7" fill="${more?'#2b1240':colr(r.m.w)}"/><text x="${l+9}" y="${yy+16}" font-size="${mark(r)?11.8:12.5}" font-weight="700" fill="#fff">${more?(n-2)+' más':mark(r)+esc(cut(r.m.n,mark(r)?11:12))}</text>`}}
+  s+='</g></g>'});
+ // Lo que quedó sin apuntar antes de hoy no debe perderse a medianoche
+ LATE=rows(add(now,-1),a).filter(r=>r.st==='due');for(const m of mine())if(m.kind!=='dias')LATE.push(...pend(m,0,add(now,-1)).filter(r=>r.st==='due'));
+ const due=[...LATE,...R.filter(r=>r.st==='due')],nx=R.find(r=>r.st==='next'||r.st==='can'&&r.t>now),can=R.find(r=>r.st==='can'&&r.t<=now);
+ const ce=(p,q,z,bg='#fff',c='#2b1240')=>`<circle cx="180" cy="180" r="52" fill="${bg}"/><text x="180" y="166" text-anchor="middle" font-size="13" fill="${c}">${p}</text><text x="180" y="186" text-anchor="middle" font-size="${q.length>7?15.5:20}" font-weight="700" fill="${c}">${q}</text><text x="180" y="204" text-anchor="middle" font-size="12.5" fill="${c}">${esc(z)}</text>`;
+ s+=due.length?ce(due.length===1?'hace '+dur(now-due[0].t).replace(' min',due[0].t<now-H?'':' min'):due.length+' tomas',LATE.length?'Sin apuntar':'Toca ahora',due.length===1?cut(due[0].m.w,11):'','#0b7a4b','#fff'):nx?ce('faltan',dur(nx.t-now).replace(' min',nx.t-now<H-M/2?' min':''),cut(nx.m.w,11)):can?ce('ya se puede','repetir',cut(can.m.w,11)):ce('por hoy',R.length?'Todo listo':'Sin tomas','');
+ const fk=document.activeElement?.dataset?.g;$('dHoy').innerHTML=`<g transform="translate(20 35)">${s}</g>`;if(fk)$('dHoy').querySelector(`[data-g="${fk}"]`)?.focus();
+ const tm=rows(b,add(b,1)).find(r=>r.st!=='ok');$('tom').textContent=tm?'Mañana empieza con '+tm.m.n+' de '+tm.m.w+(tm.st==='can'?', si hace falta, desde':', a')+' las '+hm(tm.t)+'.':'';
+ REG=R;$('late').innerHTML=LATE.length?'<h3>Sin apuntar de antes</h3>'+LATE.map((r,i)=>line(r,'l'+i,1)).join(''):'';
+ const q=R.filter(r=>r.st==='due'||r.st==='next').length;$('tg').setAttribute('aria-expanded',!!S.open);$('reg').hidden=!S.open;$('tgs').textContent=!R.length?'Sin tomas':q?q+(q===1?' pendiente':' pendientes'):'Nada pendiente';
+ $('reg').innerHTML=R.map((r,i)=>line(r,'r'+i)).join('')||'<p>Añade una medicación para empezar.</p>'}
+let LATE=[],REG=[],HIS=[];
+const ST=r=>({ok:'Tomada',no:'No tomada',due:'Toca ahora',next:'Pendiente',can:'Si hace falta'})[r.st];
+const line=(r,k,late)=>`<button class="reg" data-r="${k}"><b>${hm(r.t)}</b><i style="background:${colr(r.m.w)}"></i><span><b>${esc(r.m.n)}</b><small>${esc(r.m.w)}${r.m.q?', '+esc(r.m.q):''}${r.e?.note?'. '+esc(r.e.note):''}</small></span><span class="st">${r.st==='due'?`<span class="tag">${late?'Sin apuntar':'Toca ahora'}</span>`:(r.st==='ok'?'✓ ':r.st==='no'?'✕ ':'')+ST(r)}</span></button>`;
+
+let undo,tmr;
+function toast(t,u){const b=$('toast');b.hidden=false;b.firstElementChild.textContent=t;b.lastElementChild.hidden=!u;undo=u;clearTimeout(tmr);tmr=setTimeout(()=>b.hidden=true,8000)}
+const snap=()=>{const j=JSON.stringify([S.log,S.meds]);return()=>{[S.log,S.meds]=JSON.parse(j);draw()}};
+const sh=$('sh');
+function sheet(title,body,sub=''){sh.innerHTML=`<div class="stackd"><div class="shead"><h3>${title}</h3><button class="ib" data-close aria-label="Cerrar">✕</button></div>${sub}${body}</div>`;if(!sh.open)sh.showModal();sh.scrollTop=0}
+function save(r,t,x={}){const u=snap();L(r.m.id,t,{slot:r.t,...x});sh.close();draw();toast(r.m.n+' de '+r.m.w+(x.skip?': no tomada':': tomada a las '+hm(t)),u)}
+const who=m=>`<div class="who">${av(m.w)}${esc(m.w)}</div>`;
+// Apuntar una toma: avisos y, si va desplazada, qué hacer con las siguientes
+function attempt(r,t){const m=r.m,T=taken(m),w=[],lim=m.every?m.every*H-(m.kind==='cada'?30*M:0):0;
+ // La toma más cercana, anterior o posterior: apuntar con retraso no debe esconderla
+ const l=T.filter(e=>Math.abs(e.t-t)<lim).sort((a,b)=>Math.abs(a.t-t)-Math.abs(b.t-t))[0];
+ // Máximo en cualquier tramo de 24 h que incluya esta toma
+ const c=Math.max(0,...[t,...T.map(e=>e.t)].filter(x=>x<=t&&x>t-D).map(x=>T.filter(e=>e.t>=x&&e.t<x+D).length));
+ if(l){const g=Math.abs(t-l.t);w.push('Ya hay una toma '+day(l.t)+' a las '+hm(l.t)+(g<M?'.':', a '+dur(g)+' de esta.')+' Tu pauta es cada '+m.every+' horas.')}
+ else if(!m.every&&r.t-t>H)w.push('Está prevista para las '+hm(r.t)+'.');
+ if(m.max&&c>=m.max)w.push('Ya hay '+c+' tomas en 24 horas, tu máximo.');
+ const go=()=>{if(m.kind!=='cada'||Math.abs(t-r.t)<30*M)return save(r,t);
+  sheet('¿Y la siguiente?',`<p>${esc(m.n)} estaba prevista a las ${hm(r.t)} y se tomó a las ${hm(t)}.</p><button class="go" id="k0">${cp(day(t+m.every*H))} a las ${hm(t+m.every*H)}</button><small class="mid">${m.every} horas después de esta toma. Se mueve todo el plan.</small><button id="k1" style="min-height:56px;font-size:18px">${cp(day(r.t+m.every*H))} a las ${hm(r.t+m.every*H)}</button><small class="mid">Se mantiene el plan. Pasan ${dur(r.t+m.every*H-t)} entre tomas.</small><small>Si dudas, pregunta al médico o al farmacéutico.</small>`,who(m));
+  $('k0').onclick=()=>save(r,t);$('k1').onclick=()=>save(r,t,{keep:1})};
+ if(!w.length)return go();
+ sheet('Antes de apuntar',`<div class="warn">${w.map(x=>`<p><b>${esc(x)}</b></p>`).join('')}<p style="margin:0">Si ya se la tomó, apúntala para que el registro sea correcto.</p></div><button class="go" id="yes">Apuntar igualmente</button><button data-close>Cancelar</button>`,who(m));$('yes').onclick=go}
+function detail(r){const m=r.m,l=taken(m)[0],info=[m.q,m.kind==='once'?(m.every?'se puede repetir tras '+m.every+' h':''):m.kind==='cada'?'cada '+m.every+' h':'',m.end?'hasta el '+new Date(m.end).toLocaleDateString('es-ES',{day:'numeric',month:'long'}):''].filter(Boolean).join(', ');
+ const stop=m.off?'':`<button class="quiet" id="off">Dejar de tomar esta medicina</button>`;
+ if(r.e){sheet(esc(m.n),`<p style="margin:0">${r.st==='ok'?'Tomada':'No tomada'} ${day(r.t)} a las ${hm(r.t)}.${info?' '+esc(cp(info))+'.':''}</p>${r.st==='ok'?`<label>Se tomó a las<input type="time" id="et" value="${hm(r.t)}"></label>`:''}<label>Nota<input id="en" maxlength="60" placeholder="Por ejemplo, vomitó o 38,5 de fiebre" value="${esc(r.e.note||'')}"></label><button class="go" id="es">Guardar</button><button id="ed">Borrar este apunte</button>${stop}`,who(m));
+  $('es').onclick=()=>{const u=snap(),e=S.log.find(x=>x.k===r.e.k);let t=$('et')?.value?at(toM($('et').value),e.t):e.t;if($('et')&&$('et').value===hm(e.t))t=e.t;if(t>N())return toastIn('Esa hora aún no ha llegado.');e.t=t;e.note=$('en').value.trim();sh.close();draw();if($('his').open)hist();toast('Apunte guardado',u)};
+  $('ed').onclick=()=>{const u=snap();S.log=S.log.filter(x=>x.k!==r.e.k);sh.close();draw();if($('his').open)hist();toast('Apunte borrado',u)}}
+ else{sheet(esc(m.n),`<p style="margin:0"><b>${r.st==='can'?'Se puede repetir desde':'Prevista'} ${day(r.t)} a las ${hm(r.t)}.</b> ${esc(cp(info||' ').trim())}</p>${l?`<p style="margin:0">Última: ${day(l.t)} a las ${hm(l.t)}, hace ${dur(N()-l.t)}.</p>`:''}<button class="go" id="k">Tomada ahora</button><button id="o">Fue a otra hora</button><div class="row" id="ob" hidden><label>¿A qué hora?<input type="time" id="ott" value="${hm(Math.min(r.t,N()-H))}"></label><button id="ook" style="align-self:end">Apuntar</button></div>${r.st==='can'?'':'<button id="x">No se tomó</button>'}${stop}`,who(m));
+  $('k').onclick=()=>attempt(r,N());$('o').onclick=()=>{$('ob').hidden=!$('ob').hidden};
+  $('ook').onclick=()=>{if(!$('ott').value)return;let t=at(toM($('ott').value));if(t>N())t=at(toM($('ott').value),add(N(),-1));attempt(r,t)};
+  if($('x'))$('x').onclick=()=>save(r,Math.min(r.t,N()),{skip:1})}
+ if($('off'))$('off').onclick=()=>{const u=snap();m.off=1;sh.close();draw();toast(m.n+' ya no se tomará',u)}}
+const toastIn=t=>{let p=sh.querySelector('.warn');if(!p){p=document.createElement('p');p.className='warn';p.setAttribute('role','alert');sh.querySelector('.go').before(p)}p.textContent=t};
+function open(i){const g=G[i];if(!g)return;if(g.r.length===1)return detail(g.r[0]);const e=g.r.at(-1);sheet(hm(g.t)===hm(e.t)?'A las '+hm(g.t):'De '+hm(g.t)+' a '+hm(e.t),'<div>'+g.r.map(r=>line(r,'r'+REG.indexOf(r))).join('')+'</div>')}
+
+// Historial
+const hd=document.createElement('dialog');hd.id='his';hd.setAttribute('aria-label','Historial');document.body.append(hd);
+function hist(){let d='',h='';HIS=[...S.log].sort((a,b)=>b.t-a.t).map(e=>({m:med(e.m),t:e.t,st:e.skip?'no':'ok',e})).filter(r=>!S.who||r.m.w===S.who);HIS.forEach((r,i)=>{const k=day(r.t);if(k!==d){h+=`<h3 style="margin-top:16px">${cp(k)}</h3>`;d=k}h+=line(r,'h'+i)});
+ hd.innerHTML=`<div class="shead"><h3>Historial${S.who?' de '+esc(S.who):''}</h3><button class="ib" data-close aria-label="Cerrar">✕</button></div>${h||'<p>Aún no hay tomas apuntadas.</p>'}`;if(!hd.open)hd.showModal()}
+
+// Añadir medicación
+// Solo nombres, para no tener que escribirlos: sin dosis ni indicaciones
+const MED=[['Dolor y fiebre','Paracetamol,Ibuprofeno,Aspirina,Dexketoprofeno,Metamizol,Naproxeno,Diclofenaco'],['Antibióticos','Antibiótico,Amoxicilina,Amoxicilina con clavulánico,Azitromicina,Cefuroxima,Fosfomicina'],['Alergia, tos y respiración','Antihistamínico,Cetirizina,Loratadina,Desloratadina,Ebastina,Salbutamol,Budesonida,Montelukast,Jarabe para la tos,Mucolítico'],['Estómago y digestión','Omeprazol,Pantoprazol,Domperidona,Loperamida,Probiótico,Suero oral,Laxante'],['Tratamientos habituales','Tensión,Colesterol,Tiroides,Enalapril,Losartán,Amlodipino,Bisoprolol,Atorvastatina,Simvastatina,Levotiroxina,Metformina,Prednisona,Sertralina,Anticonceptivo'],['Vitaminas y suplementos','Vitamina D,Vitamina C,Vitamina B12,Hierro,Ácido fólico,Calcio,Magnesio,Multivitamínico,Melatonina'],['Gotas, cremas y otros','Colirio,Lágrimas artificiales,Gotas para el oído,Espray nasal,Pomada,Crema,Parche,Supositorio,Inhalador']].map(([g,l])=>[g,l.split(',')]);
+const nz=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function setMed(v){$('an').value=v;$('ant').textContent=v||'Elige o escribe una';$('anb').classList.toggle('no',!v);const w=$('aw').value,o=v&&S.meds.findLast(m=>nz(m.n)===nz(v)&&m.w===w);if(o?.q&&!$('aq').value)$('aq').value=o.q}
+function listMed(){const raw=$('mq').value.trim(),q=nz(raw),ok=n=>nz(n).includes(q),used=[...new Set([...S.meds].reverse().map(m=>m.n))].filter(ok),b=n=>`<button type="button" data-mn="${esc(n)}">${esc(n)}</button>`;
+ const exact=used.concat(MED.flatMap(g=>g[1])).some(n=>nz(n)===q);
+ const use=(raw&&!exact?`<button type="button" class="use${used.length||MED.some(g=>g[1].some(ok))?' soft':''}" data-mn="${esc(raw)}">Usar «${esc(raw)}»</button>`:''),li=(used.length?'<h4>Usadas en casa</h4><div>'+used.map(n=>`<button type="button" class="old" data-mn="${esc(n)}">${esc(n)}<small>${esc([...new Set(S.meds.filter(m=>m.n===n).map(m=>m.w))].join(', '))}</small></button>`).join('')+'</div>':'')+MED.map(([g,l])=>{const x=l.filter(n=>ok(n)&&!used.some(u=>nz(u)===nz(n)));return x.length?`<h4>${g}</h4><div>${x.map(b).join('')}</div>`:''}).join('');$('ml').innerHTML=use.includes('soft')?li+use:use+li}
+const openPick=()=>{$('mq').value='';listMed();$('pick').showModal();$('ml').scrollTop=0;$('pickt').tabIndex=-1;$('pickt').focus()};
+$('anb').onclick=openPick;$('mq').oninput=()=>{listMed();$('ml').scrollTop=0};
+$('mq').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const v=$('mq').value.trim();if(!v)return;const k=[...S.meds.map(m=>m.n),...MED.flatMap(g=>g[1])].find(n=>nz(n)===nz(v));setMed(k||v);$('pick').close()};
+let P;const doses=()=>Array.from({length:Math.ceil(24/P.every)},(_,i)=>mod(P.start+i*P.every*60));
+function openAdd(q){const w=q==null?N():at(q);P={kind:'once',every:8,start:480,days:[wd(N())],times:[540]};$('fadd').reset();setMed('');fillW(S.who||S.people[0].n);$('ot').value=hm(w);$('os').value=w<=N()?'ya':'prev';if(q!=null)P.start=q,P.times=[q];form();$('dlg').showModal();$('dlg').scrollTop=0}
+const fillW=v=>{$('aw').innerHTML=S.people.map(p=>`<option>${esc(p.n)}</option>`).join('');$('aw').value=v};
+let shape='';
+function form(){document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===P.kind));for(const k of['once','cada','dias'])$('k'+k).hidden=k!==P.kind;$('durl').hidden=P.kind==='once';
+ Z=per($('aw').value);
+ $('ints').innerHTML=[4,6,8,12].map(h=>`<button type="button" data-h="${h}" aria-pressed="${P.every===h}" aria-label="Cada ${h} horas">${h} h</button>`).join('')+`<label class="row" style="flex:1 1 90px;flex-wrap:nowrap"><span style="flex:none">Otro</span><input id="oth" type="number" min="3" max="24" value="${P.every}" aria-label="Otro intervalo en horas"></label>`;
+ $('dnl').hidden=$('dk').value!=='n';$('days').hidden=$('dk').value!=='w';
+ $('days').innerHTML=['L','M','X','J','V','S','D'].map((d,i)=>`<button type="button" data-d="${i}" aria-pressed="${P.days.includes(i)}" aria-label="${DL[i]}" style="padding:8px 0;flex:1 1 34px">${d}</button>`).join('');
+ $('times').innerHTML=P.times.map((t,i)=>`<span class="row" style="flex:0 1 auto;flex-wrap:nowrap;gap:2px"><input type="time" value="${mm(t)}" data-t="${i}" aria-label="Hora ${i+1}">${P.times.length>1?`<button type="button" data-x="${i}" aria-label="Quitar ${mm(t)}" style="padding:0 12px">✕</button>`:''}</span>`).join('')+(P.times.length<6?'<button type="button" id="addt">Añadir hora</button>':'');
+ $('sleep').textContent=(Z.n==='Yo'?'Duermes':Z.n+' duerme')+' de '+mm(Z.s0)+' a '+mm(Z.s1)+'. Cambiar';shape='';dial()}
+function dial(){if(P.kind!=='cada')return;const ds=doses(),svg=$('dPlan'),c=colr(Z.n);
+ if(shape!==ds.length+''){shape=ds.length+'';tint=S.people.length>1?c:null;svg.innerHTML=face(148,164)+`<circle cx="180" cy="180" r="56" fill="#fff"/><text x="180" y="170" text-anchor="middle" font-size="14" fill="#2b1240">cada</text><text x="180" y="196" text-anchor="middle" font-size="24" font-weight="700" fill="#2b1240">${P.every} h</text>`+ds.map((d,i)=>`<g class="pill" data-i="${i}" ${i?'':'tabindex="0" role="slider" aria-label="Primera toma" aria-valuemin="0" aria-valuemax="1439"'}><circle r="${i?40:48}" fill="transparent"/><rect x="${i?-34:-48}" y="${i?-16:-21}" width="${i?68:96}" height="${i?32:42}" rx="${i?16:21}" stroke-width="3"/>${i?'':'<path d="M-35-6l-6 6 6 6M35-6l6 6-6 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'}<text y="6" text-anchor="middle" font-size="17" font-weight="700" fill="#fff"></text></g>`).join('')}
+ svg.querySelectorAll('.pill').forEach((g,i)=>{const d=ds[i],r=g.querySelector('rect');g.setAttribute('transform',`translate(${f(pt(d,104))})`);g.lastChild.textContent=mm(d);r.setAttribute('fill',c);r.setAttribute('stroke',inS(d)?'#ffd447':i?'#fff':'#2b1240');if(!i){g.setAttribute('aria-valuenow',d);g.setAttribute('aria-valuetext',mm(d))}});
+ const k=ds.filter(inS).length,z=Z.n==='Yo'?' mientras duermes.':' mientras '+Z.n+' duerme.';
+ $('verdict').innerHTML='<b>'+esc((k?k===1?'Una toma cae':k+' tomas caen':'Ninguna toma cae')+z)+'</b>'+(24%P.every?' Solo el primer día: cada '+P.every+' horas, el horario cambia a diario.':'');
+ const s0=P.start;let best=null;for(let i=0;i<P.every;i++){P.start=mod(420+i*60);const n=doses().filter(inS).length;if(!best||n<best.n)best={s:P.start,n}}P.start=s0;
+ $('best').hidden=best.n>=k;$('best').textContent=`Empezar a las ${mm(best.s)}: ${best.n?best.n+' de noche':'ninguna de noche'}`;$('best').dataset.s=best.s;
+ if(document.activeElement!==$('start'))$('start').value=mm(P.start)}
+let drag=null;const sv=$('dPlan'),ang=(e,el)=>{const r=el.getBoundingClientRect();return mod(Math.atan2(e.clientX-r.left-r.width/2,-(e.clientY-r.top-r.height/2))/Math.PI*720+720)};
+sv.onpointerdown=e=>{const g=e.target.closest('.pill');if(!g)return;const i=+g.dataset.i;drag={i,o:P.start+i*P.every*60-ang(e,sv)};sv.setPointerCapture(e.pointerId)};
+sv.onpointermove=e=>{if(drag){P.start=mod(Math.round((ang(e,sv)+drag.o)/15)*15-drag.i*P.every*60);dial()}};sv.onpointerup=sv.onpointercancel=()=>drag=null;
+// Con el dedo sobre una pastilla no se desplaza la página
+sv.addEventListener('touchstart',e=>{if(e.target.closest('.pill'))e.preventDefault()},{passive:false});
+sv.onclick=e=>{if(e.target.closest('.free')){P.start=mod(Math.round(ang(e,sv)/15)*15);dial()}};
+// Botones − y +: un toque mueve 15 minutos; mantener pulsado sigue avanzando
+for(const[id,k]of[['mn',-15],['mx',15]]){const b=$(id);let h,held=false;const go=()=>{P.start=mod((k<0?Math.ceil(P.start/15):Math.floor(P.start/15))*15+k);$('start').value=mm(P.start);dial()},end=()=>{clearTimeout(h);clearInterval(h)};
+ b.onpointerdown=()=>{held=false;end();h=setTimeout(()=>{held=true;h=setInterval(go,120)},400)};b.onpointerup=b.onpointerleave=b.onpointercancel=end;b.oncontextmenu=e=>e.preventDefault();b.onclick=()=>{if(!held)go();held=false}}
+sv.onkeydown=e=>{const s={ArrowRight:15,ArrowUp:15,ArrowLeft:-15,ArrowDown:-15}[e.key];if(!s||!e.target.closest('.pill'))return;e.preventDefault();P.start=mod(P.start+s);dial()};
+const past=q=>{const t=at(q);return t>N()?at(q,add(N(),-1)):t},fut=q=>{const t=at(q);return t<N()-M?at(q,add(N(),1)):t};
+$('fadd').onsubmit=e=>{e.preventDefault();const n=$('an').value.trim(),w=$('aw').value;if(!n)return openPick();const u=snap(),k=P.kind,q=$('aq').value.trim();$('dlg').close();if(S.who)S.who=w;
+ if(k==='once'){const x=toM($('ot').value||hm(N())),ya=$('os').value==='ya',ev=+$('oe').value||0,mx=+$('om').value||0;
+  let m=S.meds.find(y=>!y.off&&y.kind==='once'&&y.w===w&&y.n.toLowerCase()===n.toLowerCase());
+  if(ya&&m&&of(m).length){if(ev)m.every=ev;if(mx)m.max=mx;const t=past(x);draw();return attempt({m,t},t)}
+  m={id:S.id++,n,w,q,kind:k,every:ev,max:mx};S.meds.push(m);if(ya)L(m.id,past(x));else m.from=fut(x);draw();return toast(ya?n+' de '+w+': tomada a las '+mm(x):n+' prevista '+day(m.from)+' a las '+mm(x),u)}
+ const m={id:S.id++,n,w,q,kind:k};
+ if(k==='cada'){m.every=P.every;const f1=$('first').checked;m.from=f1?past(P.start):fut(P.start);if(f1)L(m.id,m.from)}
+ else{const v=$('dk').value;if(v==='w')m.days=[...P.days];else m.nd=v==='n'?Math.min(90,Math.max(2,+$('dn').value||7)):+v;m.times=[...new Set(P.times)].sort((a,b)=>a-b);m.from=N();if(m.nd&&m.nd>1&&m.times.every(t=>at(t)<N()))m.from=add(N(),1)}
+ if(+$('dur').value)m.end=m.from+ +$('dur').value*D;
+ S.meds.push(m);draw();const nx=[0,1,2,3,4,5,6].flatMap(i=>pend(m,add(N(),i),add(N(),i+1)))[0];toast(n+' de '+w+' añadida.'+(nx?' Siguiente: '+day(nx.t)+' a las '+hm(nx.t):''),u)};
+
+// Personas
+let ed=null,A={};const EM=['👶','👧','👦','👩','👨','👵','👴','🐶','🐱','🦊','🌻'];
+const free=()=>{const u=S.people.map(p=>p.c),i=COL.findIndex((_,k)=>!u.includes(k));return i<0?S.people.length%COL.length:i};
+const look=()=>{const o=S.people.filter(p=>p!==ed);A.n=$('nn').value.trim();$('pv').innerHTML=`<svg class="pa" viewBox="0 0 38 38" aria-hidden="true">${inner(A,19,19,18)}</svg>`;
+ $('sw').innerHTML=COL.map((c,i)=>{const u=o.find(p=>p.c===i);return`<button type="button" data-co="${i}" aria-pressed="${A.c===i}" style="background:${c}" aria-label="Color ${i+1}${u?', lo usa '+esc(u.n):''}">${u?esc([...u.n][0]):''}</button>`}).join('');
+ $('em').innerHTML=['',...EM].map((x,i)=>`<button type="button" data-em="${x}" aria-pressed="${!A.img&&(A.ic||'')===x}" aria-label="${x?'Icono '+x:'Inicial'}">${x||esc([...(A.n||'A')][0].toUpperCase())}</button>`).join('');$('nof').hidden=!A.img};
+const person=p=>{ed=p||null;A=p?{c:p.c,ic:p.ic,img:p.img}:{c:free()};$('dlgpt').textContent=p?'Editar a '+p.n:'Añadir una persona';$('nn').value=p?p.n:'';$('pf').value='';$('nn').setCustomValidity('');$('delp').hidden=!p||S.people.length<2;$('delp').textContent='Quitar persona y sus medicinas';$('n0').value=mm(p?p.s0:1260);$('n1').value=mm(p?p.s1:450);look();$('dlgp').showModal();$('dlgp').scrollTop=0};
+$('pf').onchange=async e=>{const x=e.target.files[0];if(!x)return;try{const b=await createImageBitmap(x),c=document.createElement('canvas'),z=Math.min(b.width,b.height);c.width=c.height=128;c.getContext('2d').drawImage(b,(b.width-z)/2,(b.height-z)/2,z,z,0,0,128,128);A.img=c.toDataURL('image/jpeg',.82);look()}catch{$('pf').setCustomValidity('No se pudo leer esa foto. Prueba con JPG o PNG.');$('pf').reportValidity();$('pf').value='';$('pf').setCustomValidity('')}};
+$('nof').onclick=()=>{A.img='';$('pf').value='';look()};
+$('nn').oninput=()=>{$('nn').setCustomValidity('');look()};
+$('fper').onsubmit=e=>{e.preventDefault();const n=$('nn').value.trim(),v={s0:toM($('n0').value),s1:toM($('n1').value),c:A.c,ic:A.ic||'',img:A.img||''};if(!n)return;
+ if(S.people.some(p=>p!==ed&&p.n.toLowerCase()===n.toLowerCase())){$('nn').setCustomValidity('Ya hay alguien con ese nombre');$('nn').reportValidity();return}
+ if(ed){const o=ed.n;for(const m of S.meds)if(m.w===o)m.w=n;Object.assign(ed,v,{n});if(S.who===o)S.who=n;$('dlgp').close();draw();if($('dlg').open){fillW(n);form()}return}
+ S.people.push({n,...v});S.who=n;$('dlgp').close();draw();toast(n+' ya está en la lista')};
+$('delp').onclick=()=>{const j=JSON.stringify([S.people,S.meds,S.log,S.who]),n=ed.n,ids=S.meds.filter(m=>m.w===n).map(m=>m.id);S.people=S.people.filter(p=>p!==ed);S.meds=S.meds.filter(m=>m.w!==n);S.log=S.log.filter(e=>!ids.includes(e.m));S.who='';$('dlgp').close();if($('dlg').open)$('dlg').close();draw();toast(n+' y sus medicinas, quitados',()=>{[S.people,S.meds,S.log,S.who]=JSON.parse(j);draw()})};
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if('close'in d)b.closest('dialog').close();
+ else if('p'in d){S.who=d.p;draw()}else if(b.id==='addp')person();else if(b.id==='more')people();else if(d.mn){setMed(d.mn);$('pick').close()}else if('co'in d){A.c=+d.co;look()}else if('em'in d){A.ic=d.em;A.img='';look()}else if(d.pick){S.who=d.pick;sh.close();draw()}else if(d.pe){sh.close();person(per(d.pe))}else if(b.id==='edp')person(per(S.who));else if(b.id==='tg'){S.open=!S.open;draw()}else if(b.id==='bh')hist();else if(b.id==='add')openAdd();
+ else if(d.r){const r={r:REG,l:LATE,h:HIS}[d.r[0]][+d.r.slice(1)];if(r)detail(r)}
+ else if(d.kind){P.kind=d.kind;form()}else if(d.h){P.every=+d.h;form()}else if(b.id==='best'){P.start=+d.s;dial()}else if(b.id==='nowb'){P.start=mins(N());dial()}else if(b.id==='sleep')person(Z);
+ else if(d.d){const i=+d.d;P.days=P.days.includes(i)?(P.days.length>1?P.days.filter(x=>x!==i):P.days):[...P.days,i];form()}
+ else if(d.x){P.times.splice(+d.x,1);form()}else if(b.id==='addt'){P.times.push(mod(P.times.at(-1)+360));form()}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='oth'){P.every=Math.min(24,Math.max(3,Math.round(+t.value)||8));form()}else if(t.dataset.t&&t.value)P.times[+t.dataset.t]=toM(t.value);
+ else if(t.id==='start'&&t.value){P.start=toM(t.value);dial()}else if(t.id==='aw'||t.id==='dk')form()});
+$('dHoy').onclick=e=>{const g=e.target.closest('[data-g]');if(g)open(+g.dataset.g);else if(e.target.closest('.free'))openAdd(mod(Math.round(ang(e,$('dHoy'))/15)*15))};
+$('dHoy').onkeydown=e=>{const g=e.target.closest('[data-g]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(+g.dataset.g)}};
+$('toast').lastElementChild.onclick=()=>{$('toast').hidden=true;undo?.()};
+setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]'))draw()},20000);
+const boot=d=>{if(d?.v4)S=d.v4;draw()};
+window.claude?.hot?.snapshot(()=>({v4:S}));window.claude?.hot?.ready?window.claude.hot.ready(boot):boot();
+}</script></body></html>
