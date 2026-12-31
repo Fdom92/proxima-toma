@@ -105,6 +105,7 @@ Las dos últimas admiten duración. Una medicina se puede editar: el cambio vale
 ## Historial y copia
 - Días anteriores por persona, con corrección y notas.
 - Copia de seguridad en un archivo, exportar e importar, dentro del historial. Importar pide confirmación porque sustituye los datos.
+- Se recuerda guardar una copia a partir de 10 apuntes y, después, cada 30 días si hay cambios sin copiar. Se puede posponer.
 - Si falla el guardado, se avisa: nunca se da por apuntado algo no guardado.
 
 ## Segunda fase: cuidadores

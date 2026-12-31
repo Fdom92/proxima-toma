@@ -6,6 +6,7 @@ import { PtHistorial } from '../historial/historial';
 import { Instalacion, PtInstalar, PtNotasApp } from '../instalar/instalar';
 import { PtLinea } from '../comun/linea';
 import { textoToma } from '../comun/textos';
+import { tocaCopia } from '../datos/copia';
 import { textoGrados } from '../dominio/temperatura';
 import { textoDuracion, textoFecha, textoHora } from '../dominio/tiempo';
 import { resumen } from '../dominio/tomas';
@@ -66,10 +67,12 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
       <pt-avisos-pendientes />
       @if (avisarCopia()) {
         <section class="nota">
-          <p>Tus datos solo están en este móvil. Guarda una copia de vez en cuando.</p>
+          <p>{{ textoCopia() }}</p>
           <div>
-            <button type="button" (click)="guardarCopia()">Guardar una copia</button>
-            <button type="button" class="discreto" (click)="estado.ajustar({ copiaAvisada: true })">Entendido</button>
+            <button type="button" (click)="copia.guardar()">Guardar una copia</button>
+            <button type="button" class="discreto" (click)="estado.ajustar({ copiaPospuesta: estado.ahora() })">
+              Ahora no
+            </button>
           </div>
         </section>
       }
@@ -181,10 +184,14 @@ export class PtHoy {
   protected readonly instalacion = inject(Instalacion);
   protected readonly viendoHistorial = signal(false);
   protected readonly viendoTemperaturas = signal(false);
-  private readonly copia = inject(Copia);
-  protected readonly avisarCopia = computed(
-    () => !this.estado.ajustes().copiaAvisada && this.estado.apuntes().length + this.estado.temperaturas().length >= 10,
-  );
+  protected readonly copia = inject(Copia);
+  protected readonly avisarCopia = computed(() => tocaCopia(this.estado.todo(), this.estado.ahora()));
+  protected readonly textoCopia = computed(() => {
+    const { ultimaCopia } = this.estado.ajustes();
+    return ultimaCopia
+      ? `Tu última copia es de hace ${textoDuracion(this.estado.ahora() - ultimaCopia)}, y has apuntado cosas desde entonces.`
+      : 'Tus datos solo están en este móvil: si se pierde o se borran, no se pueden recuperar.';
+  });
   protected readonly viendoPersonas = signal(false);
   protected readonly persona = signal<{ editar?: Persona } | null>(null);
   protected readonly grupo = signal<Toma[] | null>(null);
@@ -215,10 +222,6 @@ export class PtHoy {
     );
     return `Mañana: ${que}${t.estado === 'repetible' ? ', si hace falta, desde' : ', a'} las ${textoHora(t.hora)}.`;
   });
-
-  protected async guardarCopia(): Promise<void> {
-    if (await this.copia.guardar()) void this.estado.ajustar({ copiaAvisada: true });
-  }
 
   protected abrir(tomas: Toma[]): void {
     this.grupo.set(tomas.length > 1 ? tomas : null);

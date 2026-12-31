@@ -2,6 +2,15 @@ import { readFile } from 'node:fs/promises';
 import { expect, Page, test } from '@playwright/test';
 
 const boton = (page: Page, nombre: string) => page.getByRole('button', { name: nombre, exact: true });
+const saltarBienvenida = async (page: Page) => {
+  await boton(page, 'Seguir sin instalar').click();
+  await boton(page, 'Empezar').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+};
+const entrar = async (page: Page) => {
+  await page.goto('');
+  await saltarBienvenida(page);
+};
 const elegir = async (page: Page, medicina: string) => {
   await boton(page, 'Añadir medicación').click();
   await page.locator('.elegir').click();
@@ -16,7 +25,7 @@ const apuntarAhora = async (page: Page, medicina: string) => {
 };
 
 test('sin conexión abre, apunta y lo conserva', async ({ page, context }) => {
-  await page.goto('');
+  await entrar(page);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   // Espera a que toda la app quede guardada en el móvil
   const faltan = () =>
@@ -34,7 +43,7 @@ test('sin conexión abre, apunta y lo conserva', async ({ page, context }) => {
 });
 
 test('avisa antes de repetir demasiado pronto y deja apuntarla', async ({ page }) => {
-  await page.goto('');
+  await entrar(page);
   await elegir(page, 'Paracetamol');
   await page.getByLabel('Repetir tras (horas)').fill('8');
   await boton(page, 'Guardar').click();
@@ -48,7 +57,7 @@ test('avisa antes de repetir demasiado pronto y deja apuntarla', async ({ page }
 });
 
 test('una copia recupera los datos perdidos y un archivo malo no cambia nada', async ({ page, browser }) => {
-  await page.goto('');
+  await entrar(page);
   await apuntarAhora(page, 'Ibuprofeno');
   await boton(page, 'Historial').click();
   const [archivo] = await Promise.all([page.waitForEvent('download'), boton(page, 'Guardar una copia').click()]);
@@ -57,6 +66,7 @@ test('una copia recupera los datos perdidos y un archivo malo no cambia nada', a
   const contexto = await browser.newContext();
   const otroMovil = await contexto.newPage();
   await otroMovil.goto(page.url());
+  await saltarBienvenida(otroMovil);
   await boton(otroMovil, 'Historial').click();
   const importar = (texto: string) =>
     otroMovil
@@ -73,7 +83,7 @@ test('una copia recupera los datos perdidos y un archivo malo no cambia nada', a
 });
 
 test('apunta la temperatura, la corrige y no cambia las tomas', async ({ page }) => {
-  await page.goto('');
+  await entrar(page);
   await page.getByRole('button', { name: /^Temperatura/ }).click();
   const hoja = page.getByRole('dialog', { name: 'Temperatura', exact: true });
   await hoja.getByLabel('Grados').fill('385');
@@ -92,7 +102,7 @@ test('apunta la temperatura, la corrige y no cambia las tomas', async ({ page })
 });
 
 test('viendo a todos, hay que elegir de quién es la temperatura', async ({ page }) => {
-  await page.goto('');
+  await entrar(page);
   await boton(page, 'Añadir persona').click();
   await page.getByRole('dialog').getByLabel('Nombre').fill('Lucía');
   await page
@@ -113,10 +123,8 @@ test('viendo a todos, hay que elegir de quién es la temperatura', async ({ page
 for (const alto of [640, 844])
   test(`Hoy y añadir una toma caben sin desplazarse en ${alto} px de alto`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: alto });
-    await page.goto('');
+    await entrar(page);
     await apuntarAhora(page, 'Ibuprofeno');
-    const ahoraNo = boton(page, 'Ahora no');
-    if (await ahoraNo.count()) await ahoraNo.first().click();
     const sobra = (cual: string) => page.locator(cual).evaluate((e) => e.scrollHeight - e.clientHeight);
     await expect.poll(() => sobra('html')).toBeLessThanOrEqual(0);
     await boton(page, 'Añadir medicación').click();
@@ -125,9 +133,46 @@ for (const alto of [640, 844])
 
 test('un error al guardar se ve aunque el formulario no quepa', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto('');
+  await entrar(page);
   await boton(page, 'Añadir medicación').click();
   await boton(page, 'Cada X horas').click();
   await boton(page, 'Guardar').click();
   await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+});
+
+test('en iPhone enseña a instalarla antes de apuntar, y no vuelve a salir', async ({ browser, baseURL }) => {
+  const contexto = await browser.newContext({
+    baseURL,
+    viewport: { width: 375, height: 667 },
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Safari/604.1',
+  });
+  const page = await contexto.newPage();
+  await page.goto('');
+  const hoja = page.getByRole('dialog');
+  await expect(hoja).toContainText('Añadir a pantalla de inicio');
+  await expect(hoja).toContainText('Instálala antes de apuntar nada');
+  expect(await hoja.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+  await saltarBienvenida(page);
+  await page.reload();
+  await expect(page.getByText('Sin tomas hoy', { exact: true })).toBeVisible();
+  await expect(hoja).toHaveCount(0);
+  await contexto.close();
+});
+
+test('instalada, empieza por lo que hay que saber', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  await page.goto('');
+  await expect(page.getByRole('dialog', { name: 'Antes de empezar' })).toBeVisible();
+});
+
+test('el informe se guarda en PDF', async ({ page }) => {
+  await entrar(page);
+  await apuntarAhora(page, 'Ibuprofeno');
+  await boton(page, 'Historial').click();
+  await boton(page, 'Informe para el médico').click();
+  const [archivo] = await Promise.all([page.waitForEvent('download'), boton(page, 'Enviar o guardar en PDF').click()]);
+  expect(archivo.suggestedFilename()).toMatch(/^informe-.*\.pdf$/);
+  const pdf = await readFile((await archivo.path())!, 'latin1');
+  expect(pdf.startsWith('%PDF-')).toBe(true);
+  expect(pdf).toContain('Ibuprofeno');
 });

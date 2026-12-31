@@ -1,7 +1,7 @@
 import { h, medicina, apunte, temperatura } from '../dominio/ayuda.spec-util';
 import { Persona } from '../dominio/tipos';
 import { AJUSTES, Datos } from './almacen';
-import { CopiaNoValida, exportar, leer } from './copia';
+import { CopiaNoValida, exportar, leer, tocaCopia } from './copia';
 
 const yo: Persona = {
   id: 'yo',
@@ -50,4 +50,25 @@ it('admite una copia de la primera versión, sin temperaturas', () => {
   const { temperaturas, ...antes } = datos();
   const x = JSON.stringify({ app: 'proxima-toma', version: 1, creada: 5, datos: antes });
   expect(leer(x).datos).toEqual({ ...antes, temperaturas: [] });
+});
+it('recuerda la copia cada mes si hay algo sin copiar, y no antes', () => {
+  const DIA = 24 * 3_600_000;
+  const ahora = 1000 * DIA;
+  const con = (cuantos: number, cambiado: number, ajustes: Partial<Datos['ajustes']> = {}) =>
+    tocaCopia(
+      {
+        ...datos(),
+        apuntes: Array.from({ length: cuantos }, () => ({ ...a, cambiado })),
+        temperaturas: [],
+        ajustes: { ...AJUSTES, ...ajustes },
+      },
+      ahora,
+    );
+  expect(con(9, ahora)).toBe(false);
+  expect(con(10, ahora)).toBe(true);
+  expect(con(10, ahora, { copiaPospuesta: ahora - 29 * DIA })).toBe(false);
+  expect(con(10, ahora, { copiaPospuesta: ahora - 30 * DIA })).toBe(true);
+  expect(con(10, ahora, { ultimaCopia: ahora - 29 * DIA })).toBe(false);
+  expect(con(10, ahora, { ultimaCopia: ahora - 31 * DIA })).toBe(true);
+  expect(con(10, ahora - 40 * DIA, { ultimaCopia: ahora - 31 * DIA })).toBe(false);
 });

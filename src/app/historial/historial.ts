@@ -9,6 +9,7 @@ import { inicioDia, sumarDias, textoFecha } from '../dominio/tiempo';
 import { Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
 import { Instalacion } from '../instalar/instalar';
+import { PtInforme } from '../informe/pt-informe';
 import { Copia } from './copia';
 
 const DIAS = 14;
@@ -16,13 +17,14 @@ const DIAS = 14;
 /** Tomas apuntadas y sin apuntar, por días, y la copia de seguridad. */
 @Component({
   selector: 'pt-historial',
-  imports: [Hoja, PtLinea],
+  imports: [Hoja, PtInforme, PtLinea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pt-hoja
       [titulo]="'Historial' + (estado.persona() ? ' de ' + estado.persona()!.nombre : '')"
       (cerrar)="cerrar.emit()"
     >
+      <button type="button" (click)="viendoInforme.set(true)">Informe para el médico</button>
       @for (d of porDias(); track d.dia) {
         <section class="dia">
           <h3>{{ d.titulo }}</h3>
@@ -42,7 +44,7 @@ const DIAS = 14;
           Tus datos solo están en este móvil. La copia lleva nombres, fotos, medicinas y temperaturas: guárdala en un
           sitio tuyo.
         </p>
-        <button type="button" (click)="guardar()">Guardar una copia</button>
+        <button type="button" (click)="copia.guardar()">Guardar una copia</button>
         <button type="button" (click)="archivo.click()">Importar una copia</button>
         <input
           #archivo
@@ -62,6 +64,9 @@ const DIAS = 14;
         }
       </section>
     </pt-hoja>
+    @if (viendoInforme()) {
+      <pt-informe (cerrar)="viendoInforme.set(false)" />
+    }
     @if (leida(); as c) {
       <pt-hoja titulo="Importar una copia" (cerrar)="leida.set(null)">
         <div class="cuerpo">
@@ -77,12 +82,13 @@ const DIAS = 14;
 export class PtHistorial {
   protected readonly estado = inject(Estado);
   protected readonly instalacion = inject(Instalacion);
-  private readonly copia = inject(Copia);
+  protected readonly copia = inject(Copia);
   private readonly mensaje = inject(Mensaje);
   readonly cerrar = output<void>();
   readonly abrir = output<Toma>();
 
   protected readonly dias = signal(DIAS);
+  protected readonly viendoInforme = signal(false);
   protected readonly error = signal('');
   protected readonly leida = signal<{ creada: number; datos: Datos; resumen: string } | null>(null);
   protected readonly fecha = textoFecha;
@@ -103,10 +109,6 @@ export class PtHistorial {
     const ids = new Set(this.estado.filtradas().map((m) => m.id));
     return this.estado.apuntes().some((a) => ids.has(a.medicinaId) && a.hora < desde);
   });
-
-  protected async guardar(): Promise<void> {
-    if (await this.copia.guardar()) void this.estado.ajustar({ copiaAvisada: true });
-  }
 
   protected async abrirCopia(e: Event): Promise<void> {
     const campo = e.target as HTMLInputElement;

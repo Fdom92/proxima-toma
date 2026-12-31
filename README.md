@@ -12,7 +12,7 @@ Con la app cerrada no suena nada. Para eso lleva las tomas al calendario del mó
 
 ## Privacidad
 
-Los nombres, las fotos, las medicinas y las temperaturas se guardan en el móvil y no se envían a ningún sitio. No hay estadísticas ni servicios de terceros. Solo salen si la persona guarda una copia o lleva los avisos a su calendario, que puede tener su propia copia en la nube.
+Los nombres, las fotos, las medicinas y las temperaturas se guardan en el móvil y no se envían a ningún sitio. No hay estadísticas ni servicios de terceros. Solo salen si la persona guarda una copia, comparte un informe o lleva los avisos a su calendario, que puede tener su propia copia en la nube.
 
 Si se borran los datos del navegador, se pierden: conviene guardar una copia desde el historial.
 
@@ -20,6 +20,10 @@ Si se borran los datos del navegador, se pierden: conviene guardar una copia des
 
 - **Android:** menú del navegador, «Instalar app» o «Añadir a pantalla de inicio».
 - **iPhone** (iOS 17 o posterior): en Safari, «Compartir» y «Añadir a pantalla de inicio». La app instalada puede empezar vacía: mejor instalarla antes de apuntar nada, o pasar los datos con una copia.
+
+## Informe
+
+Desde el historial se saca un PDF con la pauta, las tomas, las temperaturas y las notas de una persona. Se crea en el móvil y solo sale si se comparte.
 
 ## Desarrollo
 
