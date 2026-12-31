@@ -15,9 +15,9 @@ import { mayuscula } from '../comun/colores';
 import { Hoja } from '../comun/hoja';
 import { Mensaje } from '../comun/mensaje';
 import { textoPauta, textoToma } from '../comun/textos';
-import { avisosAntes, horaCorregida, horaIndicada, opcionesSiguiente, textoAviso } from '../dominio/apuntar';
+import { avisosAntes, horaCorregida, horasIndicadas, opcionesSiguiente, textoAviso } from '../dominio/apuntar';
 import { HORA, minutoDe, textoDia, textoDuracion, textoHora } from '../dominio/tiempo';
-import { apuntesDe } from '../dominio/tomas';
+import { apuntesDe, siguiente } from '../dominio/tomas';
 import { avisosPuestos } from '../dominio/calendario';
 import { Medicina, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
@@ -48,16 +48,22 @@ export const aMinuto = (hhmm: string): number => {
               }
               <p>Si ya se la tomó, apúntala para que el registro sea correcto.</p>
             </div>
-            <button type="button" class="principal" (click)="trasAvisos(c.hora)">Apuntar igualmente</button>
+            <button type="button" class="principal" [disabled]="reciente()" (click)="trasAvisos(c.hora)">
+              Apuntar igualmente
+            </button>
             <button type="button" (click)="cerrar.emit()">Cancelar</button>
           } @else {
             <p>
               {{ toma().medicina.nombre }} estaba prevista {{ cuando(toma().hora) }} y se tomó {{ cuando(c.hora) }}.
             </p>
-            <button type="button" class="principal" (click)="guardar(c.hora)">{{ grande(c.desdeReal) }}</button>
+            <button type="button" class="principal" [disabled]="reciente()" (click)="guardar(c.hora)">
+              {{ grande(c.desdeReal) }}
+            </button>
             <small class="centrado">{{ horas() }} horas después de esta toma. Se mueve todo el plan.</small>
             @if (c.mantener) {
-              <button type="button" (click)="guardar(c.hora, true)">{{ grande(c.mantener) }}</button>
+              <button type="button" [disabled]="reciente()" (click)="guardar(c.hora, true)">
+                {{ grande(c.mantener) }}
+              </button>
               <small class="centrado"
                 >Se mantiene el plan. Pasan {{ duracion(c.mantener - c.hora) }} entre tomas.</small
               >
@@ -110,12 +116,12 @@ export const aMinuto = (hhmm: string): number => {
                   [value]="horaEscrita()"
                   (input)="horaEscrita.set(valor($event))"
               /></label>
-              <button type="button" [disabled]="!horaEscrita()" (click)="intentar(indicada())">
-                Apuntar {{ horaEscrita() ? cuando(indicada()) : '' }}
-              </button>
+              @for (h of indicadas(); track h) {
+                <button type="button" (click)="intentar(h)">Apuntar {{ cuando(h) }}</button>
+              }
             </div>
           }
-          @if (toma().estado !== 'repetible') {
+          @if (sePuedeSaltar()) {
             <button type="button" (click)="noSeTomo()">No se tomó</button>
           }
         }
@@ -160,6 +166,14 @@ export class PtFicha {
   >(null);
   protected readonly pendienteDeConfirmar = computed(() => this.elegida());
   private guardando = false;
+  private readonly id = crypto.randomUUID();
+  /** El segundo toque de un doble toque no debe elegir en el paso siguiente. */
+  protected readonly reciente = signal(false);
+  private pasar(paso: NonNullable<ReturnType<typeof this.elegida>>): void {
+    this.elegida.set(paso);
+    this.reciente.set(true);
+    setTimeout(() => this.reciente.set(false), 400);
+  }
 
   protected readonly titulo = computed(() => {
     const e = this.elegida();
@@ -170,9 +184,16 @@ export class PtFicha {
   protected readonly ultima = computed(() =>
     apuntesDe(this.toma().medicina, this.estado.apuntes()).findLast((a) => a.estado === 'tomada'),
   );
-  protected readonly indicada = computed(() =>
-    horaIndicada(aMinuto(this.horaEscrita()), this.toma().hora, this.estado.ahora()),
-  );
+  protected readonly indicadas = computed(() => {
+    this.estado.ahora();
+    return this.horaEscrita() ? horasIndicadas(aMinuto(this.horaEscrita()), this.toma().hora, Date.now()) : [];
+  });
+  /** En «cada X horas», solo la primera pendiente: saltarse una posterior se llevaría también la que está pendiente. */
+  protected readonly sePuedeSaltar = computed(() => {
+    const { medicina, hora, estado } = this.toma();
+    if (estado === 'repetible') return false;
+    return medicina.versiones.at(-1)!.pauta.tipo !== 'cada' || siguiente(medicina, this.estado.apuntes()) === hora;
+  });
   protected readonly horas = computed(() => {
     const { pauta } = this.toma().medicina.versiones.at(-1)!;
     return pauta.tipo === 'cada' ? pauta.horas : 0;
@@ -197,26 +218,30 @@ export class PtFicha {
 
   protected intentar(hora: number): void {
     const avisos = avisosAntes(this.toma(), hora, this.estado.apuntes()).map((a) => textoAviso(a, this.estado.ahora()));
-    if (avisos.length) this.elegida.set({ paso: 'avisos', hora, avisos });
+    if (avisos.length) this.pasar({ paso: 'avisos', hora, avisos });
     else this.trasAvisos(hora);
   }
 
   protected trasAvisos(hora: number): void {
     const o = opcionesSiguiente(this.toma(), hora);
-    if (o) this.elegida.set({ paso: 'siguiente', hora, ...o });
+    // En una toma posterior a la pendiente, mantener su plan se saltaría la pendiente
+    if (o) this.pasar({ paso: 'siguiente', hora, ...o, mantener: this.sePuedeSaltar() ? o.mantener : null });
     else void this.guardar(hora);
   }
 
   protected guardar(hora: number, mantenerPlan = false): Promise<void> {
     return this.hacer(
-      () => this.estado.apuntar(this.toma(), hora, mantenerPlan ? { mantenerPlan } : {}),
+      () => this.estado.apuntar(this.toma(), hora, { id: this.id, ...(mantenerPlan ? { mantenerPlan } : {}) }),
       `${this.texto()}: tomada a las ${textoHora(hora)}`,
     );
   }
 
   protected noSeTomo(): Promise<void> {
     const hora = Math.min(this.toma().hora, Date.now());
-    return this.hacer(() => this.estado.apuntar(this.toma(), hora, { estado: 'no' }), `${this.texto()}: no tomada`);
+    return this.hacer(
+      () => this.estado.apuntar(this.toma(), hora, { id: this.id, estado: 'no' }),
+      `${this.texto()}: no tomada`,
+    );
   }
 
   protected corregir(): Promise<void> | void {
@@ -247,13 +272,14 @@ export class PtFicha {
     return textoToma(this.toma(), this.persona()?.nombre, this.estado.personas().length > 1);
   }
 
-  private async hacer(accion: () => Promise<boolean>, texto: string): Promise<void> {
+  private async hacer(accion: () => Promise<boolean | 'ya'>, texto: string): Promise<void> {
     if (this.guardando) return;
     this.guardando = true;
     const bien = await accion();
     this.guardando = false;
     if (!bien) return;
     this.cerrar.emit();
-    this.mensaje.mostrar(texto, () => this.estado.deshacer());
+    if (bien === 'ya') this.mensaje.mostrar('Ya estaba apuntada.');
+    else this.mensaje.mostrar(texto, () => this.estado.deshacer());
   }
 }

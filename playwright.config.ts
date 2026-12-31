@@ -11,8 +11,6 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4300/proxima-toma/',
     actionTimeout: 4_000,
-    // Solo la prueba sin conexión usa el service worker
-    serviceWorkers: 'block',
     locale: 'es-ES',
     timezoneId: 'Europe/Madrid',
     viewport: { width: 390, height: 844 },

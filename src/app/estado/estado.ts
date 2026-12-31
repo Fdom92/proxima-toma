@@ -99,24 +99,36 @@ export class Estado {
     return this.enCola(() => this.almacen.guardar({ ajustes: this.ajustes() }).catch(() => undefined));
   }
 
-  apuntar(t: Toma, hora: number, extra: { estado?: 'no'; mantenerPlan?: boolean } = {}): Promise<boolean> {
-    return this.cambiar(() => {
-      const misma = (a: Apunte) =>
-        a.medicinaId === t.medicina.id && (t.clave ? a.clave === t.clave : a.prevista === t.hora);
-      // Doble toque: ya está apuntada
-      if (this.apuntes().some(misma)) return {};
+  /** `id` lo pone quien abre la ficha: un doble toque lo repite. Devuelve 'ya' si esa toma ya estaba apuntada. */
+  async apuntar(
+    t: Toma,
+    hora: number,
+    extra: { id?: string; estado?: 'no'; mantenerPlan?: boolean } = {},
+  ): Promise<boolean | 'ya'> {
+    let ya = false;
+    const bien = await this.cambiar(() => {
+      ya = this.apuntes().some(
+        (a) => a.id === extra.id || (!!t.clave && a.medicinaId === t.medicina.id && a.clave === t.clave),
+      );
+      if (ya) return {};
       const nuevo: Apunte = {
         ...this.registro(),
         medicinaId: t.medicina.id,
         hora,
         prevista: t.hora,
+        version: t.medicina.versiones.length - 1,
         estado: 'tomada',
         cantidad: t.cantidad,
         ...(t.clave ? { clave: t.clave } : {}),
         ...extra,
       };
-      return { apuntes: [nuevo] };
+      // Desde «Añadir» puede traer cambios en su pauta: se guardan a la vez que la toma, o nada
+      const antes = this.medicinas().find((m) => m.id === t.medicina.id);
+      if (!antes) throw new Error('La medicina ya no existe');
+      const cambiada = t.medicina.versiones.length > antes.versiones.length;
+      return { apuntes: [nuevo], ...(cambiada ? { medicinas: [t.medicina] } : {}) };
     });
+    return bien && ya ? 'ya' : bien;
   }
 
   corregir(a: Apunte, c: { hora?: number; nota?: string }): Promise<boolean> {
@@ -182,7 +194,12 @@ export class Estado {
   private cambiar(calcular: () => Cambios): Promise<boolean> {
     return this.enCola(async () => {
       const marca = { cambiado: Date.now(), dispositivo: this.almacen.dispositivo };
-      const pedido = calcular();
+      let pedido: Cambios;
+      try {
+        pedido = calcular();
+      } catch {
+        return this.fallo();
+      }
       const nuevos: Cambios = {};
       const previos: Cambios = {};
       const actual = this.datos();

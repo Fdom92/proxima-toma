@@ -21,12 +21,13 @@ export interface Persona extends Registro {
 }
 
 export type Pauta =
-  | { tipo: 'suelta'; prevista?: number; cadaHoras?: number; maximo?: number }
+  | { tipo: 'suelta'; previstas?: number[]; cadaHoras?: number; maximo?: number }
   | { tipo: 'cada'; horas: number; primera: number; fin?: number }
-  /** `semana`: 0 = lunes. Si no hay `semana`, vale `cada` N días contados desde `desde`. */
+  /** `semana`: 0 = lunes. Si no hay `semana`, vale `cada` N días contados desde `dia`. */
   | {
       tipo: 'dias';
-      desde: number;
+      /** Fecha local 'AAAA-MM-DD' del primer día: no cambia al viajar. */
+      dia: string;
       fin?: number;
       cada?: number;
       semana?: number[];
@@ -51,6 +52,8 @@ export interface Apunte extends Registro {
   medicinaId: string;
   hora: number;
   prevista: number;
+  /** Qué versión de la pauta valía al apuntarla. */
+  version: number;
   /** Solo «por días»: fecha y hora locales previstas, para reconocer la toma aunque cambie la zona horaria. */
   clave?: string;
   estado: 'tomada' | 'no';

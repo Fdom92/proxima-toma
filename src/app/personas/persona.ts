@@ -99,7 +99,7 @@ const ICONOS = ['👶', '👧', '👦', '👩', '👨', '👵', '👴', '🐶', 
           <p class="aviso" role="alert">{{ error() }}</p>
         }
         <button class="principal">Guardar</button>
-        @if (persona() && estado.personas().length > 1) {
+        @if (quitable() && persona() && estado.personas().length > 1) {
           <button type="button" class="discreto" (click)="quitar()">Quitar persona, con sus medicinas y apuntes</button>
         }
       </form>
@@ -111,6 +111,7 @@ export class PtPersona {
   private readonly mensaje = inject(Mensaje);
   /** Vacío para añadir una. */
   readonly persona = input<Persona | null>(null);
+  readonly quitable = input(true);
   readonly cerrar = output<void>();
 
   protected readonly colores = COLORES;

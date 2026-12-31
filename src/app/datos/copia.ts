@@ -56,7 +56,7 @@ function verPersona(p: Ficha): void {
 function verPauta(p: Ficha): void {
   siHay(p['fin'], numero);
   if (p['tipo'] === 'suelta') {
-    siHay(p['prevista'], numero);
+    siHay(p['previstas'], (x) => numero(...lista(x)));
     siHay(p['cadaHoras'], (x) => entero(x, 1, 72));
     siHay(p['maximo'], (x) => entero(x, 1, 24));
   } else if (p['tipo'] === 'cada') {
@@ -64,7 +64,7 @@ function verPauta(p: Ficha): void {
     numero(p['primera']);
   } else {
     exigir(p['tipo'] === 'dias');
-    numero(p['desde']);
+    exigir(typeof p['dia'] === 'string' && /^\d{4}-\d\d-\d\d$/.test(p['dia']));
     siHay(p['cada'], (x) => entero(x, 1, 90));
     siHay(p['semana'], (x) => lista(x).forEach((d) => entero(d, 0, 6)));
     exigir(p['cada'] !== undefined || p['semana'] !== undefined);
@@ -115,6 +115,7 @@ export function leer(contenido: string): { creada: number; datos: Datos } {
     texto(a['cantidad']);
     siHay(a['clave'], texto);
     siHay(a['nota'], texto);
+    entero(a['version'], 0, 9999);
     exigir(a['estado'] === 'tomada' || a['estado'] === 'no');
   });
 

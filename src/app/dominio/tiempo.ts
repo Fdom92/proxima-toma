@@ -42,6 +42,12 @@ export function claveDe(dia: number, minuto: number): string {
   return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${textoMinuto(minuto)}`;
 }
 
+/** Las 00:00 locales de una fecha 'AAAA-MM-DD'. */
+export function diaDe(fecha: string): number {
+  const [a, m, d] = fecha.split('-').map(Number);
+  return new Date(a, m - 1, d).getTime();
+}
+
 export function claveLocal(t: number): string {
   return claveDe(t, minutoDe(t));
 }

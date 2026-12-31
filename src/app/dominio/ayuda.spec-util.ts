@@ -20,6 +20,7 @@ export const apunte = (m: Medicina, real: number, prevista = real, extra: Partia
   medicinaId: m.id,
   hora: real,
   prevista,
+  version: m.versiones.findLastIndex((v) => v.desde <= real),
   estado: 'tomada',
   cantidad: '1',
   ...(m.versiones.at(-1)!.pauta.tipo === 'dias' ? { clave: claveLocal(prevista) } : {}),

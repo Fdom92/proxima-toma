@@ -44,7 +44,7 @@ interface Evento {
 }
 
 function eventos(m: Medicina, apuntes: Apunte[], ahora: number): Evento[] {
-  const { pauta, cantidad } = m.versiones.at(-1)!;
+  const { pauta, cantidad, desde } = m.versiones.at(-1)!;
   // Lo de ahora mismo ya no avisaría a tiempo
   const porVenir = (hasta: number) =>
     tomasEntre(m, apuntes, ahora + 1, hasta, ahora).filter((t) => !t.apunte && t.estado === 'luego');
@@ -64,7 +64,7 @@ function eventos(m: Medicina, apuntes: Apunte[], ahora: number): Evento[] {
     pauta.fin ? `UNTIL=${local(pauta.fin - MINUTO)}` : '',
   ];
   return pauta.tomas.flatMap((x) => {
-    const primera = proximas.find((t) => minutoDe(t.hora) === x.minuto);
+    const primera = proximas.find((t) => t.hora >= desde && minutoDe(t.hora) === x.minuto);
     if (!primera) return [];
     return [
       {
@@ -145,7 +145,7 @@ export function avisosPuestos(m: Medicina, apuntes: Apunte[], ahora: number): Av
   if (m.parada || !eventos(m, apuntes, ahora).length) return null;
   const { pauta } = m.versiones.at(-1)!;
   const base = { pauta: huella(m), sigue: false };
-  if (pauta.tipo === 'suelta') return { ...base, hasta: pauta.prevista! };
+  if (pauta.tipo === 'suelta') return { ...base, hasta: Math.max(...pauta.previstas!) };
   if (pauta.tipo === 'dias') return { ...base, hasta: pauta.fin ?? null };
   return {
     ...base,

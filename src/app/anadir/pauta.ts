@@ -1,7 +1,7 @@
 import { horaPasada } from '../dominio/apuntar';
-import { enMinuto, HORA, minutoDe, MINUTO, sumarDias, textoHora } from '../dominio/tiempo';
+import { claveLocal, enMinuto, HORA, inicioDia, minutoDe, MINUTO, sumarDias, textoHora } from '../dominio/tiempo';
 import { tomasEntre } from '../dominio/tomas';
-import { Medicina, Pauta } from '../dominio/tipos';
+import { Apunte, Medicina, Pauta } from '../dominio/tipos';
 
 const DIA = 24 * HORA;
 export type Tipo = Pauta['tipo'];
@@ -112,13 +112,15 @@ export function crearPauta(
       ...(f.maximo ? { maximo: f.maximo } : {}),
     };
     if (edita)
-      return { pauta: previa?.tipo === 'suelta' && previa.prevista ? { ...pauta, prevista: previa.prevista } : pauta };
+      return {
+        pauta: previa?.tipo === 'suelta' && previa.previstas ? { ...pauta, previstas: previa.previstas } : pauta,
+      };
     if (!f.hora) return { error: 'Escribe la hora.' };
     const [h, m] = f.hora.split(':').map(Number);
     const minuto = h * 60 + m;
     return f.ya
       ? { pauta, tomada: horaPasada(minuto, ahora) }
-      : { pauta: { ...pauta, prevista: horaProxima(minuto, ahora) } };
+      : { pauta: { ...pauta, previstas: [horaProxima(minuto, ahora)] } };
   }
 
   if (f.dias !== null && !entre(f.dias, 1, 365)) return { error: 'La duración va de 1 a 365 días.' };
@@ -148,10 +150,12 @@ export function crearPauta(
   const cada = { todos: 1, alternos: 2, varios: f.cada!, semana: undefined }[f.frecuencia];
   const hoyQuedan = tomas.some((t) => enMinuto(ahora, t.minuto) >= ahora);
   const mismoTurno = previa?.tipo === 'dias' && previa.cada === cada && !previa.semana;
-  const desde = mismoTurno ? previa.desde : cada && cada > 1 && !hoyQuedan ? sumarDias(ahora, 1) : ahora;
+  const dia = mismoTurno
+    ? previa.dia
+    : claveLocal(cada && cada > 1 && !hoyQuedan ? sumarDias(ahora, 1) : ahora).slice(0, 10);
   const pauta = {
     tipo: 'dias' as const,
-    desde,
+    dia,
     ...(cada ? { cada } : { semana: [...f.semana].sort((a, b) => a - b) }),
     tomas,
   };
@@ -167,4 +171,15 @@ export function crearPauta(
   };
   const primera = tomasEntre(prueba, [], ahora, sumarDias(ahora, 100), ahora)[0].hora;
   return { pauta: conFin(pauta, enMinuto(sumarDias(primera, f.dias), minutoDe(primera))) };
+}
+
+/** Al cambiar una pauta por días, si hoy saldrían más tomas de las que tiene un día. */
+export function sobranHoy(m: Medicina, nueva: Pauta, apuntes: Apunte[], ahora: number): boolean {
+  if (nueva.tipo !== 'dias' || m.versiones.at(-1)!.pauta.tipo !== 'dias') return false;
+  const manana = sumarDias(ahora, 1);
+  const antes = tomasEntre(m, apuntes, inicioDia(ahora), manana, ahora).filter((t) => t.apunte || t.hora < ahora);
+  const claves = new Set(antes.map((t) => t.clave));
+  const editada = { ...m, versiones: [...m.versiones, { desde: ahora, cantidad: '', pauta: nueva }] };
+  const quedan = tomasEntre(editada, apuntes, ahora, manana, ahora).filter((t) => !t.apunte && !claves.has(t.clave));
+  return quedan.length > 0 && antes.length + quedan.length > nueva.tomas.length;
 }

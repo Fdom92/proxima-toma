@@ -120,7 +120,7 @@ export class PtAvisos {
             mano los anteriores.
           </p>
         } @else {
-          <p>Los avisos de {{ nombre(p) }} en el calendario se acaban en menos de dos días.</p>
+          <p>Los avisos de {{ nombre(p) }} en el calendario se acaban o ya se han acabado.</p>
         }
         <div>
           @if (p.estado !== 'quitar') {

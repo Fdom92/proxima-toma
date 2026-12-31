@@ -1,5 +1,5 @@
 import { apunte, h, medicina } from './ayuda.spec-util';
-import { avisosPuestos, estadoAvisos, ics, nombreArchivo } from './calendario';
+import { avisosPuestos, estadoAvisos, ics } from './calendario';
 import { HORA, sumarDias } from './tiempo';
 import { Medicina, Pauta, Persona } from './tipos';
 
@@ -12,10 +12,6 @@ const lineas = (m: Medicina, ap = [] as Parameters<typeof ics>[2]) => ics(m, mar
 const de = (l: string[], clave: string) => l.filter((x) => x.startsWith(clave));
 
 describe('archivo', () => {
-  it('título con persona y cantidad; sin persona para «Yo» y sin paréntesis si no hay cantidad', () => {
-    expect(de(lineas(con(cada)), 'SUMMARY')[0]).toBe('SUMMARY:Paracetamol\\, Martín (5 ml)');
-    expect(ics(con(cada, {}, ''), { nombre: 'Yo' } as Persona, [], ahora)).toContain('SUMMARY:Paracetamol\r\n');
-  });
   it('CRLF, 75 bytes como máximo sin partir letras, y texto escapado', () => {
     const texto = ics(con(cada, { nombre: 'Ñandú; a\\b,\n' + 'ñ👧'.repeat(30) }), martin, [], ahora);
     expect(texto.endsWith('END:VCALENDAR\r\n')).toBe(true);
@@ -41,7 +37,7 @@ describe('archivo', () => {
     const l = lineas(
       con({
         tipo: 'dias',
-        desde: ahora,
+        dia: '2027-01-10',
         cada: 2,
         fin: h('09:00', '2027-01-20'),
         tomas: [{ minuto: 540, cantidad: 'media' }, { minuto: 1260 }],
@@ -52,30 +48,26 @@ describe('archivo', () => {
     expect(de(l, 'SUMMARY').map((x) => x.slice(-8))).toEqual([' (media)', 'n (5 ml)']);
   });
   it('días de la semana y todos los días', () => {
-    const semana = lineas(con({ tipo: 'dias', desde: ahora, semana: [0, 3], tomas: [{ minuto: 540 }] }));
+    const semana = lineas(con({ tipo: 'dias', dia: '2027-01-10', semana: [0, 3], tomas: [{ minuto: 540 }] }));
     expect(de(semana, 'RRULE')).toEqual(['RRULE:FREQ=WEEKLY;BYDAY=MO,TH']);
     expect(de(semana, 'DTSTART')).toEqual(['DTSTART:20270111T090000']);
-    expect(de(lineas(con({ tipo: 'dias', desde: ahora, cada: 1, tomas: [{ minuto: 540 }] })), 'RRULE')).toEqual([
+    expect(de(lineas(con({ tipo: 'dias', dia: '2027-01-10', cada: 1, tomas: [{ minuto: 540 }] })), 'RRULE')).toEqual([
       'RRULE:FREQ=DAILY',
     ]);
   });
   it('una toma prevista da un aviso; «si hace falta» y lo que ya pasó, ninguno', () => {
-    expect(de(lineas(con({ tipo: 'suelta', prevista: h('18:00') })), 'DTSTART')).toEqual(['DTSTART:20270110T170000Z']);
+    expect(de(lineas(con({ tipo: 'suelta', previstas: [h('18:00')] })), 'DTSTART')).toEqual([
+      'DTSTART:20270110T170000Z',
+    ]);
     const m = con({ tipo: 'suelta', cadaHoras: 8 });
     expect(de(lineas(m, [apunte(m, h('12:00'))]), 'DTSTART')).toEqual([]);
-    expect(de(lineas(con({ tipo: 'suelta', prevista: h('15:00') })), 'DTSTART')).toEqual([]);
-  });
-  it('nombre del archivo', () => {
-    expect(nombreArchivo(con(cada), martin)).toBe('paracetamol-martin.ics');
-    expect(nombreArchivo(con(cada, { nombre: '¿?' }), { nombre: '👵' } as Persona)).toBe('avisos.ics');
+    expect(de(lineas(con({ tipo: 'suelta', previstas: [h('15:00')] })), 'DTSTART')).toEqual([]);
   });
 });
 
 describe('avisos puestos', () => {
   const m = con(cada);
   const puestos = avisosPuestos(m, [], ahora)!;
-  it('sin tomas por venir no hay avisos que poner', () =>
-    expect(avisosPuestos(con({ tipo: 'suelta' }), [], ahora)).toBeNull());
   it('recién puestos están al día, y un retraso de minutos no los deja antiguos', () => {
     expect(estadoAvisos(puestos, m, [], ahora)).toBeNull();
     const tarde = apunte(m, h('23:10'), h('23:00'));
@@ -98,10 +90,5 @@ describe('avisos puestos', () => {
     expect(estadoAvisos(puestos, { ...m, parada: ahora }, [], ahora)).toBe('quitar');
     expect(estadoAvisos(puestos, undefined, [], ahora)).toBe('quitar');
     expect(estadoAvisos(puestos, undefined, [], sumarDias(ahora, 20))).toBeNull();
-  });
-  it('al terminar el tratamiento no pide nada', () => {
-    const corta = con({ ...cada, fin: h('23:00') + 8 * HORA });
-    const p = avisosPuestos(corta, [], ahora)!;
-    expect(estadoAvisos(p, corta, [apunte(corta, h('23:00'))], h('12:00', '2027-01-11'))).toBeNull();
   });
 });

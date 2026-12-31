@@ -31,9 +31,9 @@ export function avisosAntes(toma: Toma, hora: number, apuntes: Apunte[]): Aviso[
     const otra = otras.sort((a, b) => separacion(a) - separacion(b))[0];
     if (otra && separacion(otra) < limite)
       avisos.push({ tipo: 'cerca', otra, separacion: separacion(otra), cadaHoras });
-  } else if (toma.hora - hora > HORA) {
-    avisos.push({ tipo: 'antes', prevista: toma.hora });
   }
+  if (pauta.tipo !== 'cada' && toma.estado !== 'repetible' && toma.hora - hora > HORA)
+    avisos.push({ tipo: 'antes', prevista: toma.hora });
 
   if (pauta.tipo === 'suelta' && pauta.maximo) {
     // El peor tramo de 24 h que incluya esta toma empieza en ella o en una de las 24 h anteriores
@@ -78,10 +78,15 @@ function masCercana(minuto: number, a: number, ahora: number): number | undefine
     .sort((x, y) => Math.abs(x - a) - Math.abs(y - a))[0];
 }
 
-/** Momento al que se refiere quien escribe «fue a las…» sobre una toma prevista. */
-export function horaIndicada(minuto: number, prevista: number, ahora: number): number {
+/**
+ * Momentos a los que puede referirse quien escribe «fue a las…» sobre una toma prevista, el más reciente primero.
+ * Si es de un día anterior puede haber dos: cerca de su hora o la última vez que fue esa hora.
+ */
+export function horasIndicadas(minuto: number, prevista: number, ahora: number): number[] {
+  const ultima = horaPasada(minuto, ahora);
   const deOtroDia = inicioDia(prevista) < inicioDia(ahora);
-  return (deOtroDia && masCercana(minuto, prevista, ahora)) || horaPasada(minuto, ahora);
+  const cercana = (deOtroDia && masCercana(minuto, prevista, ahora)) || ultima;
+  return cercana === ultima ? [ultima] : [ultima, cercana];
 }
 
 /** Corrige la hora de un apunte sin sacarlo de su día, salvo alrededor de medianoche. Null si aún no ha llegado. */

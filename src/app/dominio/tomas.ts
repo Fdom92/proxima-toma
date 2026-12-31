@@ -1,4 +1,4 @@
-import { claveDe, diasEntre, enMinuto, HORA, inicioDia, sumarDias } from './tiempo';
+import { claveDe, diaDe, diasEntre, enMinuto, HORA, inicioDia, sumarDias } from './tiempo';
 import { Apunte, EstadoToma, Medicina, Pauta, Toma, Version } from './tipos';
 
 const DIAS_ATRAS = 7;
@@ -17,28 +17,29 @@ export function apuntesDe(m: Medicina, apuntes: Apunte[]): Apunte[] {
 /** Próxima toma de una pauta suelta o de «cada X horas»; null si no hay o si va por días. */
 export function siguiente(m: Medicina, apuntes: Apunte[]): number | null {
   const suyos = apuntesDe(m, apuntes);
-  const { pauta, desde } = m.versiones.at(-1)!;
+  const { pauta } = m.versiones.at(-1)!;
   if (pauta.tipo === 'cada') {
-    // Tras editar, el plan nuevo empieza en su primera toma y no mira lo anterior
-    const u = suyos.filter((a) => m.versiones.length === 1 || a.hora >= desde).at(-1);
+    // Tras editar, el plan nuevo empieza en su primera toma y no mira lo apuntado antes
+    const u = suyos.filter((a) => a.version === m.versiones.length - 1).at(-1);
     if (!u) return pauta.primera;
     return (u.estado === 'no' || u.mantenerPlan ? u.prevista : u.hora) + pauta.horas * HORA;
   }
   if (pauta.tipo === 'suelta') {
-    if (pendientePrevista(pauta, suyos)) return pauta.prevista!;
+    const pendientes = previstasPendientes(pauta, suyos);
+    if (pendientes.length) return Math.min(...pendientes);
     const u = suyos.findLast((a) => a.estado === 'tomada');
     return u && pauta.cadaHoras ? u.hora + pauta.cadaHoras * HORA : null;
   }
   return null;
 }
 
-function pendientePrevista(p: Extract<Pauta, { tipo: 'suelta' }>, suyos: Apunte[]): boolean {
-  return p.prevista !== undefined && !suyos.some((a) => a.prevista === p.prevista);
+function previstasPendientes(p: Extract<Pauta, { tipo: 'suelta' }>, suyos: Apunte[]): number[] {
+  return (p.previstas ?? []).filter((t) => !suyos.some((a) => a.prevista === t));
 }
 
 function tocaEseDia(p: PautaDias, dia: number): boolean {
   if (p.semana) return p.semana.includes((new Date(dia).getDay() + 6) % 7);
-  return diasEntre(p.desde, dia) % (p.cada ?? 1) === 0;
+  return diasEntre(diaDe(p.dia), dia) % (p.cada ?? 1) === 0;
 }
 
 /** Tomas hechas y pendientes en [desde, hasta), por orden de hora. */
@@ -56,7 +57,7 @@ export function tomasEntre(m: Medicina, apuntes: Apunte[], desde: number, hasta:
     m.versiones.forEach((v, i) => {
       if (v.pauta.tipo !== 'dias') return;
       const p = v.pauta;
-      const a = Math.max(desde, p.desde, i ? v.desde : -Infinity);
+      const a = Math.max(desde, diaDe(p.dia), v.desde);
       const b = Math.min(hasta, p.fin ?? Infinity, m.versiones[i + 1]?.desde ?? Infinity);
       for (let dia = inicioDia(a); dia < b; dia = sumarDias(dia, 1)) {
         if (!tocaEseDia(p, dia)) continue;
@@ -69,8 +70,11 @@ export function tomasEntre(m: Medicina, apuntes: Apunte[], desde: number, hasta:
     });
     const { pauta, cantidad } = m.versiones.at(-1)!;
     const sig = siguiente(m, apuntes);
-    if (sig !== null && pauta.tipo === 'suelta')
-      pendiente(sig, cantidad, pendientePrevista(pauta, suyos) ? undefined : 'repetible');
+    if (sig !== null && pauta.tipo === 'suelta') {
+      const previstas = previstasPendientes(pauta, suyos);
+      previstas.forEach((t) => pendiente(t, cantidad));
+      if (!previstas.length) pendiente(sig, cantidad, 'repetible');
+    }
     if (sig !== null && pauta.tipo === 'cada') {
       const fin = pauta.fin ?? Infinity;
       const paso = pauta.horas * HORA;

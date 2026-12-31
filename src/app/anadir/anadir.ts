@@ -1,8 +1,11 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   output,
@@ -15,13 +18,14 @@ import { Hoja } from '../comun/hoja';
 import { PtIcono } from '../comun/iconos';
 import { Mensaje } from '../comun/mensaje';
 import { textoToma } from '../comun/textos';
-import { MINUTO, sumarDias, textoDia, textoHora, textoMinuto } from '../dominio/tiempo';
+import { avisosAntes, textoAviso } from '../dominio/apuntar';
+import { HORA, MINUTO, sumarDias, textoDia, textoHora, textoMinuto } from '../dominio/tiempo';
 import { siguiente, tomasEntre } from '../dominio/tomas';
 import { Apunte, Medicina, Pauta, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
 import { PtPersona } from '../personas/persona';
 import { normal } from './medicinas';
-import { crearPauta, desdeMedicina, Formulario, formularioNuevo, Tipo } from './pauta';
+import { crearPauta, desdeMedicina, Formulario, formularioNuevo, sobranHoy, Tipo } from './pauta';
 import { PtPlanificador } from './planificador';
 import { PtSelector } from './selector';
 
@@ -251,14 +255,25 @@ const MAX_HORAS = 6;
         @if (error()) {
           <p class="aviso" role="alert">{{ error() }}</p>
         }
-        <button class="principal">Guardar</button>
+        @if (dudaHoy()) {
+          <p class="aviso" role="alert">
+            Hoy ya hay una toma de esta pauta y con el cambio saldría otra. ¿Desde cuándo vale?
+          </p>
+          <button type="button" class="principal" (click)="guardar(true, true)">Desde mañana</button>
+          <button type="button" (click)="guardar(true)">También hoy</button>
+        } @else if (duda()) {
+          <p class="aviso" role="alert">{{ duda() }}</p>
+          <button type="button" class="principal" (click)="guardar(true)">Guardar igualmente</button>
+        } @else {
+          <button class="principal">Guardar</button>
+        }
       </form>
     </pt-hoja>
     @if (eligiendo()) {
       <pt-selector (elegir)="ponerNombre($event)" (cerrar)="eligiendo.set(false)" />
     }
     @if (cambiandoSueno()) {
-      <pt-persona [persona]="persona()" (cerrar)="cambiandoSueno.set(false)" />
+      <pt-persona [persona]="persona()" [quitable]="false" (cerrar)="cambiandoSueno.set(false)" />
     }
   `,
 })
@@ -293,6 +308,10 @@ export class PtAnadir {
   protected readonly eligiendo = signal(false);
   protected readonly cambiandoSueno = signal(false);
   protected readonly error = signal('');
+  protected readonly duda = signal('');
+  private readonly injector = inject(Injector);
+  private readonly el: HTMLElement = inject(ElementRef).nativeElement;
+  protected readonly dudaHoy = signal(false);
   private guardando = false;
   /** Próxima toma al abrir, para no mover una pauta que solo cambia de cantidad. */
   private readonly proxima = linkedSignal(() => {
@@ -345,6 +364,8 @@ export class PtAnadir {
   protected poner(c: Partial<Formulario>): void {
     this.f.update((f) => ({ ...f, ...c }));
     this.error.set('');
+    this.duda.set('');
+    this.dudaHoy.set(false);
   }
   protected ponerNombre(nombre: string): void {
     this.eligiendo.set(false);
@@ -389,29 +410,54 @@ export class PtAnadir {
     return tomasEntre(m, this.estado.apuntes(), ahora, sumarDias(ahora, 100), ahora)[0]?.hora ?? null;
   }
 
-  protected async guardar(): Promise<void> {
+  /** `igualmente`: ya se ha visto el aviso. `manana`: el cambio empieza mañana, y hoy sigue lo de antes. */
+  protected async guardar(igualmente = false, manana = false): Promise<void> {
     if (this.guardando) return;
     // Al minuto: una toma de las 09:00 añadida a las 09:00:30 es de hoy
     const ahora = Math.floor(Date.now() / MINUTO) * MINUTO;
+    const desde = manana ? sumarDias(ahora, 1) : ahora;
     const m = this.editar();
-    const f = this.f();
-    const r = crearPauta(f, ahora, m && { medicina: m, siguiente: this.proxima() });
+    const r = crearPauta(this.f(), desde, m && { medicina: m, siguiente: this.proxima() });
     if ('error' in r) return this.error.set(r.error);
+    if (m && !igualmente && this.avisar(m, r.pauta, ahora)) {
+      // Las opciones salen al final del formulario: que se vean
+      afterNextRender(() => this.el.querySelector('form')?.lastElementChild?.scrollIntoView({ block: 'end' }), {
+        injector: this.injector,
+      });
+      return;
+    }
     this.guardando = true;
-    await (m ? this.guardarEdicion(m, r.pauta) : this.guardarNueva(r.pauta, r.tomada));
+    await (m ? this.guardarEdicion(m, r.pauta, desde) : this.guardarNueva(r.pauta, ahora, r.tomada));
     this.guardando = false;
   }
 
-  private async guardarEdicion(m: Medicina, pauta: Pauta): Promise<void> {
-    const version = { desde: Date.now(), cantidad: this.f().cantidad.trim(), pauta };
-    const bien = await this.estado.guardarMedicina({ ...m, versiones: [...m.versiones, version] });
-    if (bien) this.terminar({ ...m, versiones: [version] }, 'Pauta cambiada.');
+  /** Un cambio que pondría dos tomas demasiado juntas se pregunta antes. */
+  private avisar(m: Medicina, pauta: Pauta, ahora: number): boolean {
+    if (sobranHoy(m, pauta, this.estado.apuntes(), ahora)) {
+      this.dudaHoy.set(true);
+      return true;
+    }
+    if (pauta.tipo !== 'cada') return false;
+    const editada = { ...m, versiones: [...m.versiones, { desde: ahora, cantidad: '', pauta }] };
+    const toma: Toma = { medicina: editada, hora: pauta.primera, estado: 'luego', cantidad: '' };
+    const cerca = avisosAntes(toma, pauta.primera, this.estado.apuntes())[0];
+    if (cerca)
+      this.duda.set(
+        `La siguiente sería ${textoDia(pauta.primera, ahora)} a las ${textoHora(pauta.primera)}. ${textoAviso(cerca, ahora)}`,
+      );
+    return !!cerca;
   }
 
-  private async guardarNueva(pauta: Pauta, tomada?: number): Promise<void> {
+  private async guardarEdicion(m: Medicina, pauta: Pauta, desde: number): Promise<void> {
+    const version = { desde, cantidad: this.f().cantidad.trim(), pauta };
+    const editada = { ...m, versiones: [...m.versiones, version] };
+    if (await this.estado.guardarMedicina(editada)) this.terminar(editada, 'Pauta cambiada.');
+  }
+
+  private async guardarNueva(pauta: Pauta, desde: number, tomada?: number): Promise<void> {
     const f = this.f();
     const cantidad = f.cantidad.trim();
-    const version = { desde: Date.now(), cantidad, pauta };
+    const version = { desde, cantidad, pauta };
     const suelta =
       pauta.tipo === 'suelta' &&
       this.estado
@@ -428,7 +474,17 @@ export class PtAnadir {
     const apuntes: Apunte[] =
       tomada === undefined
         ? []
-        : [{ ...this.estado.registro(), medicinaId: m.id, hora: tomada, prevista: tomada, estado: 'tomada', cantidad }];
+        : [
+            {
+              ...this.estado.registro(),
+              medicinaId: m.id,
+              hora: tomada,
+              prevista: tomada,
+              version: 0,
+              estado: 'tomada',
+              cantidad,
+            },
+          ];
     if (!(await this.estado.guardarMedicina(m, apuntes))) return;
     this.terminar(
       m,
@@ -440,14 +496,21 @@ export class PtAnadir {
   private async enLaQueHay(m: Medicina, nueva: Pauta, cantidad: string, tomada?: number): Promise<void> {
     const actual = m.versiones.at(-1)!;
     const antes = actual.pauta as Extract<Pauta, { tipo: 'suelta' }>;
-    const pauta = { ...antes, ...nueva };
+    const apuntes = this.estado.apuntes();
+    const pendientes = tomasEntre(m, apuntes, 0, Infinity, Date.now())
+      .filter((t) => !t.apunte && t.estado !== 'repetible')
+      .map((t) => t.hora);
+    const nuevas = nueva.tipo === 'suelta' ? (nueva.previstas ?? []) : [];
+    const previstas = [...new Set([...pendientes, ...nuevas])];
+    const pauta = { ...antes, ...nueva, ...(previstas.length ? { previstas } : {}) };
     const cambia = JSON.stringify([pauta, cantidad]) !== JSON.stringify([antes, actual.cantidad]);
     const medicina = cambia ? { ...m, versiones: [...m.versiones, { desde: Date.now(), cantidad, pauta }] } : m;
-    if (cambia && !(await this.estado.guardarMedicina(medicina))) return;
-    if (tomada === undefined) return this.terminar(medicina, 'añadida.');
-    // Si estaba prevista y sin apuntar, es esa toma. Si no, una nueva, con una marca que no se repite
-    const pendiente = pauta.prevista !== undefined && siguiente(medicina, this.estado.apuntes()) === pauta.prevista;
-    const hora = pendiente ? pauta.prevista! : tomada + (Date.now() % MINUTO);
+    if (tomada === undefined) {
+      if (!cambia || (await this.estado.guardarMedicina(medicina))) this.terminar(medicina, 'añadida.');
+      return;
+    }
+    // Si había una prevista cerca de esa hora, es esa. La pauta cambiada se guarda junto con la toma
+    const hora = pendientes.find((t) => Math.abs(t - tomada) <= 2 * HORA) ?? tomada;
     this.apuntar.emit({ toma: { medicina, hora, estado: 'toca', cantidad }, hora: tomada });
   }
 
