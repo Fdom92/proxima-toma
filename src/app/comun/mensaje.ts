@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, Injectable, signal } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  Injectable,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 /** Mensaje breve al pie, con «Deshacer» si la acción lo permite. */
 @Injectable({ providedIn: 'root' })
@@ -22,18 +31,28 @@ export class Mensaje {
   selector: 'pt-mensaje',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div role="status" class="mensaje" [class.vacio]="!mensaje.actual()">
-      @if (mensaje.actual(); as m) {
-        <span>{{ m.texto }}</span>
-        @if (m.deshacer) {
-          <button type="button" (click)="deshacer(m.deshacer)">Deshacer</button>
-        }
+    <p role="status" class="oculto">{{ mensaje.actual()?.texto }}</p>
+    <div #caja popover="manual" class="mensaje">
+      <span>{{ mensaje.actual()?.texto }}</span>
+      @if (mensaje.actual()?.deshacer; as accion) {
+        <button type="button" (click)="deshacer(accion)">Deshacer</button>
       }
     </div>
   `,
 })
 export class PtMensaje {
   protected readonly mensaje = inject(Mensaje);
+  private readonly caja = viewChild.required<ElementRef<HTMLElement>>('caja');
+
+  constructor() {
+    // Como «popover» se ve también por encima de una hoja abierta, por ejemplo si falla el guardado
+    afterRenderEffect(() => {
+      const caja = this.caja().nativeElement;
+      const hay = this.mensaje.actual();
+      if (caja.matches(':popover-open')) caja.hidePopover();
+      if (hay) caja.showPopover();
+    });
+  }
 
   protected deshacer(accion: () => unknown): void {
     this.mensaje.cerrar();

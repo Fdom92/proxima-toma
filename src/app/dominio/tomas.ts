@@ -110,7 +110,7 @@ export function resumen(tomas: Toma[]): { hechas: number; total: number; pendien
 export type Centro = { tipo: 'antes' | 'toca' | 'falta' | 'repetible'; toma: Toma } | { tipo: 'listo' };
 
 /** Lo más urgente, para el centro del reloj. */
-export function centro(antes: Toma[], hoy: Toma[], proximas: Toma[], ahora: number): Centro {
+export function centro(antes: Toma[], hoy: Toma[], ahora: number): Centro {
   const primera = (tipo: Exclude<Centro['tipo'], 'listo'>, toma?: Toma): Centro | null =>
     toma ? { tipo, toma } : null;
   return (
@@ -121,11 +121,11 @@ export function centro(antes: Toma[], hoy: Toma[], proximas: Toma[], ahora: numb
     ) ??
     primera(
       'falta',
-      [...hoy, ...proximas].find((t) => t.estado === 'luego'),
+      hoy.find((t) => t.estado === 'luego' || (t.estado === 'repetible' && t.hora > ahora)),
     ) ??
     primera(
       'repetible',
-      hoy.find((t) => t.estado === 'repetible' && t.hora <= ahora),
+      hoy.find((t) => t.estado === 'repetible'),
     ) ?? { tipo: 'listo' }
   );
 }

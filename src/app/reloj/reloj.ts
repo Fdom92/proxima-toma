@@ -1,0 +1,209 @@
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output } from '@angular/core';
+import { colorDe, cortar } from '../comun/colores';
+import { TEXTO_ESTADO } from '../comun/linea';
+import { HORA, MINUTO, minutoDe, textoDuracion, textoHora } from '../dominio/tiempo';
+import { Persona, Toma } from '../dominio/tipos';
+import { Estado } from '../estado/estado';
+import { PtEsfera } from './esfera';
+import { agruparParaCaber, ALTO, ANCHO, colocar, minutoEn, punto } from './geometria';
+
+const RADIO = 92;
+const CX = ANCHO / 2;
+const CY = ALTO / 2;
+
+/** El reloj de hoy: cada toma, un pin con su nombre. */
+@Component({
+  selector: 'pt-reloj',
+  imports: [PtEsfera],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <svg viewBox="0 0 400 430" role="group" aria-label="Tomas de hoy en un reloj de 24 horas">
+      <g
+        ptEsfera
+        [cx]="CX"
+        [cy]="CY"
+        [radio]="92"
+        [radioNumeros]="71"
+        [duerme]="dormilon().duerme"
+        [despierta]="dormilon().despierta"
+        [tinte]="tinte()"
+        (click)="enHueco($event)"
+      ></g>
+      <line class="aguja fondo" [attr.x1]="CX" [attr.y1]="CY" [attr.x2]="aguja().x" [attr.y2]="aguja().y" />
+      <line class="aguja" [attr.x1]="CX" [attr.y1]="CY" [attr.x2]="aguja().x" [attr.y2]="aguja().y" />
+      @for (g of grupos(); track g.clave) {
+        @for (p of g.puntas; track $index) {
+          <line
+            [attr.x1]="p.x"
+            [attr.y1]="p.y"
+            [attr.x2]="g.x"
+            [attr.y2]="g.y"
+            [attr.stroke]="p.color"
+            stroke-width="3"
+          />
+          <circle [attr.cx]="p.x" [attr.cy]="p.y" r="4.5" [attr.fill]="p.color" stroke="#fff" stroke-width="1.5" />
+        }
+      }
+      @for (g of grupos(); track g.clave) {
+        <g
+          class="pin"
+          tabindex="0"
+          role="button"
+          [attr.aria-label]="g.etiqueta"
+          [attr.transform]="'translate(' + g.x + ' ' + g.y + ')'"
+          (click)="toma.emit(g.tomas)"
+          (keydown.enter)="toma.emit(g.tomas)"
+          (keydown.space)="$event.preventDefault(); toma.emit(g.tomas)"
+        >
+          <rect
+            class="caja"
+            [attr.x]="-g.ancho / 2"
+            [attr.y]="-g.alto / 2"
+            [attr.width]="g.ancho"
+            [attr.height]="g.alto"
+            rx="11"
+            [attr.fill]="g.uno ? g.uno.color : '#fff'"
+            [attr.stroke]="g.toca ? '#ffd447' : g.uno ? '#fff' : '#2b1240'"
+            [attr.stroke-width]="g.toca ? 4 : g.uno ? 1.5 : 2"
+          />
+          @if (g.uno; as u) {
+            <text y="-3" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">{{ u.nombre }}</text>
+            <text y="13" text-anchor="middle" font-size="13" fill="#fff">{{ u.pie }}</text>
+          } @else {
+            @for (f of g.franjas; track $index) {
+              <rect
+                [attr.x]="-g.ancho / 2 + 3"
+                [attr.y]="-g.alto / 2 + 3.5 + $index * 23"
+                [attr.width]="g.ancho - 6"
+                height="22"
+                rx="7"
+                [attr.fill]="f.color"
+              />
+              <text
+                [attr.x]="-g.ancho / 2 + 9"
+                [attr.y]="-g.alto / 2 + 19 + $index * 23"
+                [attr.font-size]="f.marcada ? 11.8 : 12.5"
+                font-weight="700"
+                fill="#fff"
+              >
+                {{ f.texto }}
+              </text>
+            }
+          }
+        </g>
+      }
+      <g class="centro">
+        <circle [attr.cx]="CX" [attr.cy]="CY" r="52" [attr.fill]="medio().urgente ? '#0b7a4b' : '#fff'" />
+        <g text-anchor="middle" [attr.fill]="medio().urgente ? '#fff' : '#2b1240'">
+          <text [attr.x]="CX" [attr.y]="CY - 14" font-size="13">{{ medio().arriba }}</text>
+          <text
+            [attr.x]="CX"
+            [attr.y]="CY + 6"
+            [attr.font-size]="medio().grande.length > 7 ? 15.5 : 20"
+            font-weight="700"
+          >
+            {{ medio().grande }}
+          </text>
+          <text [attr.x]="CX" [attr.y]="CY + 24" font-size="12.5">{{ medio().abajo }}</text>
+        </g>
+      </g>
+    </svg>
+  `,
+})
+export class PtReloj {
+  private readonly estado = inject(Estado);
+  private readonly raiz: HTMLElement = inject(ElementRef).nativeElement;
+  readonly tomas = input.required<Toma[]>();
+  readonly persona = input.required<Persona | null>();
+  readonly ahora = input.required<number>();
+  readonly toma = output<Toma[]>();
+  /** Minuto del día, en cuartos de hora, al tocar la esfera. */
+  readonly hueco = output<number>();
+
+  protected readonly CX = CX;
+  protected readonly CY = CY;
+  private readonly varias = computed(() => this.estado.personas().length > 1);
+  protected readonly dormilon = computed(
+    () => this.persona() ?? this.estado.personas()[0] ?? { duerme: 1380, despierta: 420 },
+  );
+  protected readonly tinte = computed(() => (this.persona() && this.varias() ? colorDe(this.persona()) : null));
+  protected readonly aguja = computed(() => punto(minutoDe(this.ahora()), RADIO + 3));
+
+  protected readonly grupos = computed(() => {
+    const grupos = agruparParaCaber(this.tomas()).map((tomas) => {
+      const visibles = Math.min(tomas.length, 3);
+      return {
+        tomas,
+        visibles,
+        ancho: 106,
+        alto: tomas.length === 1 ? 38 : visibles * 23 + 6,
+        minuto: (minutoDe(tomas[0].hora) + minutoDe(tomas.at(-1)!.hora)) / 2,
+      };
+    });
+    const sitios = colocar(grupos);
+    return grupos.map((g, i) => ({
+      ...g,
+      ...sitios[i],
+      clave: g.tomas.map((t) => t.medicina.id + (t.apunte?.id ?? t.hora)).join(),
+      toca: g.tomas.some((t) => t.estado === 'toca'),
+      etiqueta: g.tomas.map((t) => this.etiqueta(t)).join('; '),
+      puntas: g.tomas.map((t) => ({ ...punto(minutoDe(t.hora), RADIO - 4), color: this.color(t) })),
+      uno:
+        g.tomas.length === 1
+          ? { color: this.color(g.tomas[0]), nombre: cortar(g.tomas[0].medicina.nombre, 13), pie: this.pie(g.tomas[0]) }
+          : null,
+      franjas: this.franjas(g.tomas, g.visibles),
+    }));
+  });
+
+  protected readonly medio = computed(() => {
+    const c = this.estado.centro();
+    if (c.tipo === 'listo')
+      return { arriba: 'por hoy', grande: this.tomas().length ? 'Todo listo' : 'Sin tomas', abajo: '', urgente: false };
+    const nombre = cortar(this.varias() ? (this.quien(c.toma)?.nombre ?? '') : c.toma.medicina.nombre, 11);
+    const tiempo = (ms: number) => (ms < HORA - MINUTO / 2 ? textoDuracion(ms) : textoDuracion(ms).replace(' min', ''));
+    if (c.tipo === 'falta')
+      return { arriba: 'faltan', grande: tiempo(c.toma.hora - this.ahora()), abajo: nombre, urgente: false };
+    if (c.tipo === 'repetible') return { arriba: 'ya se puede', grande: 'repetir', abajo: nombre, urgente: false };
+    const n = this.estado.antes().length + this.tomas().filter((t) => t.estado === 'toca').length;
+    return {
+      arriba: n > 1 ? `${n} tomas` : `hace ${tiempo(this.ahora() - c.toma.hora)}`,
+      grande: c.tipo === 'antes' ? 'Sin apuntar' : 'Toca ahora',
+      abajo: n > 1 ? '' : nombre,
+      urgente: true,
+    };
+  });
+
+  protected enHueco(e: MouseEvent): void {
+    const r = this.raiz.querySelector('svg')!.getBoundingClientRect();
+    const escala = ANCHO / r.width;
+    const m = minutoEn((e.clientX - r.left) * escala, (e.clientY - r.top) * escala);
+    this.hueco.emit((Math.round(m / 15) * 15) % 1440);
+  }
+
+  private quien(t: Toma): Persona | undefined {
+    return this.estado.buscarPersona(t.medicina.personaId);
+  }
+  private color(t: Toma): string {
+    return colorDe(this.quien(t));
+  }
+  private marca(t: Toma): string {
+    return t.estado === 'tomada' ? '✓ ' : t.estado === 'no' ? '✕ ' : '';
+  }
+  private pie(t: Toma): string {
+    if (t.estado === 'repetible') return `desde ${textoHora(t.hora)}`;
+    const quien = this.varias() && !this.persona() ? ` ${cortar(this.quien(t)?.nombre ?? '', 7)}` : '';
+    return `${this.marca(t)}${textoHora(t.hora)}${quien}`;
+  }
+  private etiqueta(t: Toma): string {
+    const de = this.varias() ? ` de ${this.quien(t)?.nombre}` : '';
+    return `${t.medicina.nombre}${de}, ${textoHora(t.hora)}, ${TEXTO_ESTADO[t.estado]}`;
+  }
+  private franjas(tomas: Toma[], visibles: number): { color: string; texto: string; marcada: boolean }[] {
+    return tomas.slice(0, visibles).map((t, k) => {
+      if (tomas.length > 3 && k === 2) return { color: '#2b1240', texto: `${tomas.length - 2} más`, marcada: false };
+      const marca = this.marca(t);
+      return { color: this.color(t), texto: marca + cortar(t.medicina.nombre, marca ? 11 : 12), marcada: !!marca };
+    });
+  }
+}

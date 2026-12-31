@@ -1,4 +1,4 @@
-import { enMinuto, HORA, MINUTO, sumarDias, textoDia, textoDuracion, textoHora } from './tiempo';
+import { enMinuto, HORA, inicioDia, MINUTO, sumarDias, textoDia, textoDuracion, textoHora } from './tiempo';
 import { apuntesDe } from './tomas';
 import { Apunte, Medicina, Toma } from './tipos';
 
@@ -69,4 +69,24 @@ export function opcionesSiguiente(toma: Toma, hora: number): { desdeReal: number
 export function horaPasada(minuto: number, ahora: number): number {
   const hoy = enMinuto(ahora, minuto);
   return hoy <= ahora ? hoy : enMinuto(sumarDias(ahora, -1), minuto);
+}
+
+function masCercana(minuto: number, a: number, ahora: number): number | undefined {
+  return [-1, 0, 1]
+    .map((n) => enMinuto(sumarDias(a, n), minuto))
+    .filter((t) => t <= ahora)
+    .sort((x, y) => Math.abs(x - a) - Math.abs(y - a))[0];
+}
+
+/** Momento al que se refiere quien escribe «fue a las…» sobre una toma prevista. */
+export function horaIndicada(minuto: number, prevista: number, ahora: number): number {
+  const deOtroDia = inicioDia(prevista) < inicioDia(ahora);
+  return (deOtroDia && masCercana(minuto, prevista, ahora)) || horaPasada(minuto, ahora);
+}
+
+/** Corrige la hora de un apunte sin sacarlo de su día, salvo alrededor de medianoche. Null si aún no ha llegado. */
+export function horaCorregida(minuto: number, original: number, ahora: number): number | null {
+  const mismoDia = enMinuto(original, minuto);
+  if (Math.abs(mismoDia - original) > 18 * HORA) return masCercana(minuto, original, ahora) ?? null;
+  return mismoDia <= ahora ? mismoDia : null;
 }

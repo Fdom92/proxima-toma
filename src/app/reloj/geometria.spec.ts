@@ -24,7 +24,11 @@ it('minutoEn deshace punto', () => {
 });
 it('agrupa las que están a menos de 30 minutos de la primera', () => {
   const g = agrupar(tomas('09:00', '09:15', '09:29', '09:30', '09:45', '14:00'));
-  expect(g.map((x) => x.map((t) => textoHora(t.hora)))).toEqual([['09:00', '09:15', '09:29'], ['09:30', '09:45'], ['14:00']]);
+  expect(g.map((x) => x.map((t) => textoHora(t.hora)))).toEqual([
+    ['09:00', '09:15', '09:29'],
+    ['09:30', '09:45'],
+    ['14:00'],
+  ]);
 });
 it('con muchas tomas ensancha los grupos para que quepan, sin perder ninguna', () => {
   const todas = Array.from({ length: 40 }, (_, i) => toma(m, h('00:00') + i * 36 * 60_000));
@@ -42,9 +46,17 @@ const casos = [
   { n: 6, ancho: 106, alto: 75 },
 ];
 for (const { n, ancho, alto } of casos)
-  for (const [donde, a, b] of [['repartidas', 0, 1440], ['juntas de 08:00 a 12:00', 480, 720], ['alrededor de medianoche', -120, 120]] as const)
+  for (const [donde, a, b] of [
+    ['repartidas', 0, 1440],
+    ['juntas de 08:00 a 12:00', 480, 720],
+    ['alrededor de medianoche', -120, 120],
+  ] as const)
     it(`${n} cajas de ${ancho}×${alto} ${donde} no se pisan y caben`, () => {
-      const cajas = Array.from({ length: n }, (_, i) => ({ minuto: (a + ((b - a) * i) / n + 1440) % 1440, ancho, alto }));
+      const cajas = Array.from({ length: n }, (_, i) => ({
+        minuto: (a + ((b - a) * i) / n + 1440) % 1440,
+        ancho,
+        alto,
+      }));
       const p = colocar(cajas);
       p.forEach((x, i) => {
         expect(x.x - ancho / 2).toBeGreaterThanOrEqual(0);

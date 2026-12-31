@@ -166,12 +166,12 @@ describe('antes, resumen y centro', () => {
     const luego = toma(diaria9, h('21:00'), { estado: 'luego' });
     const rep = toma(diaria9, h('11:00'), { estado: 'repetible' });
     const t = h('12:00');
-    expect(centro([a], [toca], [], t)).toEqual({ tipo: 'antes', toma: a });
-    expect(centro([], [luego, toca, rep], [], t)).toEqual({ tipo: 'toca', toma: toca });
-    expect(centro([], [luego, rep], [], t)).toEqual({ tipo: 'falta', toma: luego });
-    expect(centro([], [rep], [luego], t)).toEqual({ tipo: 'falta', toma: luego });
-    expect(centro([], [rep], [], t)).toEqual({ tipo: 'repetible', toma: rep });
-    expect(centro([], [], [], t)).toEqual({ tipo: 'listo' });
+    expect(centro([a], [toca], t)).toEqual({ tipo: 'antes', toma: a });
+    expect(centro([], [luego, toca, rep], t)).toEqual({ tipo: 'toca', toma: toca });
+    expect(centro([], [rep, luego], t)).toEqual({ tipo: 'falta', toma: luego });
+    expect(centro([], [rep], t)).toEqual({ tipo: 'repetible', toma: rep });
+    expect(centro([], [rep], h('10:00'))).toEqual({ tipo: 'falta', toma: rep });
+    expect(centro([], [], t)).toEqual({ tipo: 'listo' });
   });
   it('las tomas salen en orden de hora', () => {
     const m = dias({ minutos: [1260, 540] });

@@ -1,5 +1,5 @@
 import { Apunte, Medicina } from './tipos';
-import { avisosAntes, horaPasada, opcionesSiguiente, textoAviso } from './apuntar';
+import { avisosAntes, horaCorregida, horaIndicada, horaPasada, opcionesSiguiente, textoAviso } from './apuntar';
 import { MINUTO } from './tiempo';
 import { apunte, h, hora, medicina, toma } from './ayuda.spec-util';
 
@@ -81,4 +81,26 @@ it('23:50 apuntado a las 00:10 es ayer', () => expect(horaPasada(1430, hora('202
 it('una hora ya pasada es hoy, y la de ahora también', () => {
   expect(horaPasada(540, h('12:00'))).toBe(h('09:00'));
   expect(horaPasada(720, h('12:00') + 20_000)).toBe(h('12:00'));
+});
+
+describe('hora indicada a mano', () => {
+  const ahora = h('10:00');
+  it('para una toma de hoy es la última vez que fue esa hora', () => {
+    expect(horaIndicada(540, h('08:00'), ahora)).toBe(h('09:00'));
+    expect(horaIndicada(1380, h('08:00'), ahora)).toBe(h('23:00', '2027-01-09'));
+  });
+  it('para una de días anteriores es la más cercana a su hora', () => {
+    expect(horaIndicada(1290, h('21:00', '2027-01-07'), ahora)).toBe(h('21:30', '2027-01-07'));
+    expect(horaIndicada(10, h('23:00', '2027-01-07'), ahora)).toBe(h('00:10', '2027-01-08'));
+    expect(horaIndicada(540, h('23:00', '2027-01-09'), ahora)).toBe(h('09:00'));
+  });
+});
+describe('corregir la hora de un apunte', () => {
+  it('se queda en su día', () =>
+    expect(horaCorregida(1290, h('09:00', '2027-01-09'), h('10:00'))).toBe(h('21:30', '2027-01-09')));
+  it('cruza la medianoche si es lo cercano', () => {
+    expect(horaCorregida(1430, h('00:10'), h('00:30'))).toBe(h('23:50', '2027-01-09'));
+    expect(horaCorregida(10, h('23:50', '2027-01-09'), h('10:00'))).toBe(h('00:10'));
+  });
+  it('no admite una hora que aún no ha llegado', () => expect(horaCorregida(780, h('09:00'), h('10:00'))).toBeNull());
 });

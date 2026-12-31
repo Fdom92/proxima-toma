@@ -41,9 +41,8 @@ export class Estado {
 
   readonly hoy = computed(() => this.entre(0, 1));
   readonly antes = computed(() => sinApuntarDeAntes(this.filtradas(), this.apuntes(), this.ahora()));
-  private readonly deManana = computed(() => this.entre(1, 2).filter((t) => t.estado !== 'repetible'));
-  readonly manana = computed<Toma | null>(() => this.deManana()[0] ?? null);
-  readonly centro = computed<Centro>(() => centro(this.antes(), this.hoy(), this.deManana(), this.ahora()));
+  readonly manana = computed<Toma | null>(() => this.entre(1, 2)[0] ?? null);
+  readonly centro = computed<Centro>(() => centro(this.antes(), this.hoy(), this.ahora()));
 
   constructor() {
     const reloj = setInterval(() => this.actualizar(), 15_000);

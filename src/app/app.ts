@@ -1,11 +1,31 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { PtMensaje } from './comun/mensaje';
+import { Estado } from './estado/estado';
+import { PtHoy } from './hoy/hoy';
 
 @Component({
   selector: 'pt-app',
+  imports: [PtHoy, PtMensaje],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<main>
-    <h1>Próxima toma</h1>
-    <p>En construcción.</p>
-  </main>`,
+  template: `
+    @if (estado.listo()) {
+      <pt-hoy />
+    } @else if (estado.errorCarga()) {
+      <main class="app cuerpo">
+        <h1>No se pueden abrir tus datos</h1>
+        <p>
+          El navegador no deja guardar en este móvil. Suele pasar en una ventana privada: abre la app en una normal.
+        </p>
+        <button type="button" class="principal" (click)="estado.cargar()">Volver a intentarlo</button>
+      </main>
+    }
+    <pt-mensaje />
+  `,
 })
-export class App {}
+export class App {
+  protected readonly estado = inject(Estado);
+
+  constructor() {
+    void this.estado.cargar();
+  }
+}
