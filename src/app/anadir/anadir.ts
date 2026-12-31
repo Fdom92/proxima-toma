@@ -174,7 +174,7 @@ const MAX_HORAS = 6;
                 La primera ya está tomada</label
               >
             }
-            <p>
+            <p class="sueno">
               {{ sueno() }} <button type="button" class="discreto" (click)="cambiandoSueno.set(true)">Cambiar</button>
             </p>
           }
@@ -265,7 +265,7 @@ const MAX_HORAS = 6;
           <p class="aviso" role="alert">{{ duda() }}</p>
           <button type="button" class="principal" (click)="guardar(true)">Guardar igualmente</button>
         } @else {
-          <button class="principal">Guardar</button>
+          <div class="abajo"><button class="principal">Guardar</button></div>
         }
       </form>
     </pt-hoja>
@@ -410,6 +410,13 @@ export class PtAnadir {
     return tomasEntre(m, this.estado.apuntes(), ahora, sumarDias(ahora, 100), ahora)[0]?.hora ?? null;
   }
 
+  /** Los avisos salen al final del formulario, que puede no caber: que se vean. */
+  private verAviso(): void {
+    afterNextRender(() => this.el.querySelector('form [role=alert]')?.scrollIntoView({ block: 'center' }), {
+      injector: this.injector,
+    });
+  }
+
   /** `igualmente`: ya se ha visto el aviso. `manana`: el cambio empieza mañana, y hoy sigue lo de antes. */
   protected async guardar(igualmente = false, manana = false): Promise<void> {
     if (this.guardando) return;
@@ -418,13 +425,12 @@ export class PtAnadir {
     const desde = manana ? sumarDias(ahora, 1) : ahora;
     const m = this.editar();
     const r = crearPauta(this.f(), desde, m && { medicina: m, siguiente: this.proxima() });
-    if ('error' in r) return this.error.set(r.error);
+    if ('error' in r) {
+      this.error.set(r.error);
+      return this.verAviso();
+    }
     if (m && !igualmente && this.avisar(m, r.pauta, ahora)) {
-      // Las opciones salen al final del formulario: que se vean
-      afterNextRender(() => this.el.querySelector('form')?.lastElementChild?.scrollIntoView({ block: 'end' }), {
-        injector: this.injector,
-      });
-      return;
+      return this.verAviso();
     }
     this.guardando = true;
     await (m ? this.guardarEdicion(m, r.pauta, desde) : this.guardarNueva(r.pauta, ahora, r.tomada));

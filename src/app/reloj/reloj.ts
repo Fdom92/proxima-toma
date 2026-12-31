@@ -1,27 +1,37 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { colorDe, cortar } from '../comun/colores';
 import { TEXTO_ESTADO } from '../comun/linea';
 import { HORA, MINUTO, minutoDe, textoDuracion, textoHora } from '../dominio/tiempo';
 import { Persona, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
 import { PtEsfera } from './esfera';
-import { agruparParaCaber, ALTO, ANCHO, colocar, minutoEn, punto } from './geometria';
+import { agruparParaCaber, altoMinimo, altoPara, ANCHO, colocar, minutoEn, punto } from './geometria';
 
 const RADIO = 92;
 const CX = ANCHO / 2;
-const CY = ALTO / 2;
 
 /** El reloj de hoy: cada toma, un pin con su nombre. */
 @Component({
   selector: 'pt-reloj',
   imports: [PtEsfera],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[style.--minimo]': 'minimo()' },
   template: `
-    <svg viewBox="0 0 400 430" role="group" aria-label="Tomas de hoy en un reloj de 24 horas">
+    <svg [attr.viewBox]="'0 0 400 ' + alto()" role="group" aria-label="Tomas de hoy en un reloj de 24 horas">
       <g
         ptEsfera
         [cx]="CX"
-        [cy]="CY"
+        [cy]="cy()"
         [radio]="92"
         [radioNumeros]="71"
         [duerme]="dormilon().duerme"
@@ -29,8 +39,8 @@ const CY = ALTO / 2;
         [tinte]="tinte()"
         (click)="enHueco($event)"
       ></g>
-      <line class="aguja fondo" [attr.x1]="CX" [attr.y1]="CY" [attr.x2]="aguja().x" [attr.y2]="aguja().y" />
-      <line class="aguja" [attr.x1]="CX" [attr.y1]="CY" [attr.x2]="aguja().x" [attr.y2]="aguja().y" />
+      <line class="aguja fondo" [attr.x1]="CX" [attr.y1]="cy()" [attr.x2]="aguja().x" [attr.y2]="aguja().y" />
+      <line class="aguja" [attr.x1]="CX" [attr.y1]="cy()" [attr.x2]="aguja().x" [attr.y2]="aguja().y" />
       @for (g of grupos(); track g.clave) {
         @for (p of g.puntas; track $index) {
           <line
@@ -93,18 +103,18 @@ const CY = ALTO / 2;
         </g>
       }
       <g class="centro">
-        <circle [attr.cx]="CX" [attr.cy]="CY" r="52" [attr.fill]="medio().urgente ? '#0b7a4b' : '#fff'" />
+        <circle [attr.cx]="CX" [attr.cy]="cy()" r="52" [attr.fill]="medio().urgente ? '#0b7a4b' : '#fff'" />
         <g text-anchor="middle" [attr.fill]="medio().urgente ? '#fff' : '#2b1240'">
-          <text [attr.x]="CX" [attr.y]="CY - 14" font-size="13">{{ medio().arriba }}</text>
+          <text [attr.x]="CX" [attr.y]="cy() - 14" font-size="13">{{ medio().arriba }}</text>
           <text
             [attr.x]="CX"
-            [attr.y]="CY + 6"
+            [attr.y]="cy() + 6"
             [attr.font-size]="medio().grande.length > 7 ? 15.5 : 20"
             font-weight="700"
           >
             {{ medio().grande }}
           </text>
-          <text [attr.x]="CX" [attr.y]="CY + 24" font-size="12.5">{{ medio().abajo }}</text>
+          <text [attr.x]="CX" [attr.y]="cy() + 24" font-size="12.5">{{ medio().abajo }}</text>
         </g>
       </g>
     </svg>
@@ -121,16 +131,21 @@ export class PtReloj {
   readonly hueco = output<number>();
 
   protected readonly CX = CX;
-  protected readonly CY = CY;
+  /** Hueco que deja el resto de la pantalla. */
+  private readonly medidas = signal({ ancho: 0, alto: 0 });
+  private readonly juntas = computed(() => agruparParaCaber(this.tomas()));
+  protected readonly minimo = computed(() => altoMinimo(this.juntas().length));
+  protected readonly alto = computed(() => altoPara(this.medidas().ancho, this.medidas().alto, this.minimo()));
+  protected readonly cy = computed(() => this.alto() / 2);
   private readonly varias = computed(() => this.estado.personas().length > 1);
   protected readonly dormilon = computed(
     () => this.persona() ?? this.estado.personas()[0] ?? { duerme: 1380, despierta: 420 },
   );
   protected readonly tinte = computed(() => (this.persona() && this.varias() ? colorDe(this.persona()) : null));
-  protected readonly aguja = computed(() => punto(minutoDe(this.ahora()), RADIO + 3));
+  protected readonly aguja = computed(() => punto(minutoDe(this.ahora()), RADIO + 3, CX, this.cy()));
 
   protected readonly grupos = computed(() => {
-    const grupos = agruparParaCaber(this.tomas()).map((tomas) => {
+    const grupos = this.juntas().map((tomas) => {
       const visibles = Math.min(tomas.length, 3);
       return {
         tomas,
@@ -140,14 +155,14 @@ export class PtReloj {
         minuto: (minutoDe(tomas[0].hora) + minutoDe(tomas.at(-1)!.hora)) / 2,
       };
     });
-    const sitios = colocar(grupos);
+    const sitios = colocar(grupos, this.alto());
     return grupos.map((g, i) => ({
       ...g,
       ...sitios[i],
       clave: g.tomas.map((t) => t.medicina.id + (t.apunte?.id ?? t.hora)).join(),
       toca: g.tomas.some((t) => t.estado === 'toca'),
       etiqueta: g.tomas.map((t) => this.etiqueta(t)).join('; '),
-      puntas: g.tomas.map((t) => ({ ...punto(minutoDe(t.hora), RADIO - 4), color: this.color(t) })),
+      puntas: g.tomas.map((t) => ({ ...punto(minutoDe(t.hora), RADIO - 4, CX, this.cy()), color: this.color(t) })),
       uno:
         g.tomas.length === 1
           ? { color: this.color(g.tomas[0]), nombre: cortar(g.tomas[0].medicina.nombre, 13), pie: this.pie(g.tomas[0]) }
@@ -174,10 +189,18 @@ export class PtReloj {
     };
   });
 
+  constructor() {
+    const observador = new ResizeObserver(([x]) =>
+      this.medidas.set({ ancho: x.contentRect.width, alto: x.contentRect.height }),
+    );
+    observador.observe(this.raiz);
+    inject(DestroyRef).onDestroy(() => observador.disconnect());
+  }
+
   protected enHueco(e: MouseEvent): void {
-    const r = this.raiz.querySelector('svg')!.getBoundingClientRect();
-    const escala = ANCHO / r.width;
-    const m = minutoEn((e.clientX - r.left) * escala, (e.clientY - r.top) * escala);
+    const svg = this.raiz.querySelector('svg')!;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+    const m = minutoEn(p.x, p.y, CX, this.cy());
     this.hueco.emit((Math.round(m / 15) * 15) % 1440);
   }
 

@@ -109,3 +109,25 @@ test('viendo a todos, hay que elegir de quién es la temperatura', async ({ page
   await boton(page, 'Apuntar temperatura').click();
   await expect(page.getByText('Temperatura de Lucía: 38,5 °C').last()).toBeVisible();
 });
+
+for (const alto of [640, 844])
+  test(`Hoy y añadir una toma caben sin desplazarse en ${alto} px de alto`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: alto });
+    await page.goto('');
+    await apuntarAhora(page, 'Ibuprofeno');
+    const ahoraNo = boton(page, 'Ahora no');
+    if (await ahoraNo.count()) await ahoraNo.first().click();
+    const sobra = (cual: string) => page.locator(cual).evaluate((e) => e.scrollHeight - e.clientHeight);
+    await expect.poll(() => sobra('html')).toBeLessThanOrEqual(0);
+    await boton(page, 'Añadir medicación').click();
+    await expect.poll(() => sobra('dialog[open]')).toBeLessThanOrEqual(0);
+  });
+
+test('un error al guardar se ve aunque el formulario no quepa', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('');
+  await boton(page, 'Añadir medicación').click();
+  await boton(page, 'Cada X horas').click();
+  await boton(page, 'Guardar').click();
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+});

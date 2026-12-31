@@ -89,7 +89,7 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
         <p class="manana">{{ m }}</p>
       }
       @if (!estado.medicinas().length) {
-        <p class="manana">Añade la primera medicación para verla en el reloj.</p>
+        <p class="manana">Añade medicación para verla en el reloj.</p>
       }
       @if (estado.antes().length) {
         <section class="antes">
@@ -99,18 +99,26 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
           }
         </section>
       }
-      <button
-        type="button"
-        class="plegar"
-        [attr.aria-expanded]="abierto()"
-        aria-controls="registro"
-        (click)="estado.ajustar({ registroAbierto: !abierto() })"
-      >
-        <span
-          ><b>Registro de hoy</b><small>{{ quedan() }}</small></span
+      <div class="accesos">
+        <button
+          type="button"
+          class="plegar"
+          [attr.aria-expanded]="abierto()"
+          aria-controls="registro"
+          (click)="estado.ajustar({ registroAbierto: !abierto() })"
         >
-        <pt-icono cual="abajo" />
-      </button>
+          <span
+            ><b>Registro</b><small>{{ quedan() }}</small></span
+          >
+          <pt-icono cual="abajo" [tam]="18" />
+        </button>
+        <button type="button" class="plegar" (click)="viendoTemperaturas.set(true)">
+          <span
+            ><b>Temperatura</b><small>{{ temperatura() }}</small></span
+          >
+          <pt-icono cual="derecha" [tam]="18" />
+        </button>
+      </div>
       <div id="registro" class="registro" [hidden]="!abierto()">
         @for (t of estado.hoy(); track t.medicina.id + (t.apunte?.id ?? t.hora)) {
           <pt-linea [toma]="t" (abrir)="abrir([$event])" />
@@ -118,12 +126,6 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
           <p>Aún no hay tomas hoy.</p>
         }
       </div>
-      <button type="button" class="plegar temperatura" (click)="viendoTemperaturas.set(true)">
-        <span
-          ><b>Temperatura</b><small>{{ temperatura() }}</small></span
-        >
-        <pt-icono cual="derecha" />
-      </button>
       <button type="button" class="principal pegado" (click)="anadiendo.set({})">Añadir medicación</button>
     </main>
     @if (instalacion.ayuda()) {
@@ -201,7 +203,7 @@ export class PtHoy {
     if (!p) return 'Apuntar o ver';
     const ultima = this.estado.temperaturas().find((t) => t.personaId === p.id);
     if (!ultima) return 'Sin apuntar';
-    return `${textoGrados(ultima.grados)}, hace ${textoDuracion(this.estado.ahora() - ultima.hora)}`;
+    return `${textoGrados(ultima.grados)}, hace ${textoDuracion(this.estado.ahora() - ultima.hora).replace(/ h .*/, ' h')}`;
   });
   protected readonly manana = computed(() => {
     const t = this.estado.manana();
@@ -211,7 +213,7 @@ export class PtHoy {
       this.estado.buscarPersona(t.medicina.personaId)?.nombre,
       this.estado.personas().length > 1,
     );
-    return `Mañana empieza con ${que}${t.estado === 'repetible' ? ', si hace falta, desde' : ', a'} las ${textoHora(t.hora)}.`;
+    return `Mañana: ${que}${t.estado === 'repetible' ? ', si hace falta, desde' : ', a'} las ${textoHora(t.hora)}.`;
   });
 
   protected async guardarCopia(): Promise<void> {
