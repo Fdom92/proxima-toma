@@ -258,6 +258,20 @@ pt-reloj .esfera,
 .centro {
   pointer-events: none;
 }
+/* Tapa la esfera aunque no haga nada: tocar el centro no es tocar una hora */
+.medio {
+  pointer-events: auto;
+}
+.pulsable {
+  cursor: pointer;
+}
+.pulsable:focus {
+  outline: none;
+}
+.pulsable:focus-visible circle {
+  stroke: #4a5cff;
+  stroke-width: 6;
+}
 .pin:focus {
   outline: none;
 }
@@ -330,6 +344,41 @@ pt-reloj .esfera,
   border-radius: 0;
   border-top: 1px solid var(--linea);
   padding: 9px 4px;
+}
+/* La raya va en el conjunto, para que siga bajo el botón */
+pt-linea {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  border-top: 1px solid var(--linea);
+}
+pt-linea .linea {
+  flex: 1;
+  border: 0;
+}
+/* Ocupa al menos la palabra más larga: si no cabe, baja el botón antes que partir el nombre */
+pt-linea .con-boton {
+  flex: 1 1 min-content;
+  grid-template-columns: 46px 8px minmax(min-content, 1fr);
+  gap: 8px;
+  max-width: 100%;
+  padding: 9px 0;
+}
+.linea.con-boton i {
+  width: 8px;
+}
+.linea.con-boton span {
+  overflow-wrap: break-word;
+  /* Lo que queda en la fila más estrecha, sin el botón: una palabra aún más larga sí se parte */
+  max-width: calc(100vw - 142px);
+}
+.rapida {
+  flex: none;
+  margin: 6px 0 6px auto;
+  padding: 8px 10px;
+  background: #0b7a4b;
+  color: #fff;
 }
 .linea i {
   width: 12px;

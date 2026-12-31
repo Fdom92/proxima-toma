@@ -107,3 +107,15 @@ it('quitar a una persona se lleva solo sus temperaturas; deshacer las devuelve',
   await estado.deshacer();
   expect(estado.temperaturas()).toHaveLength(2);
 });
+it('apuntar varias las guarda juntas, no repite y se deshacen de una vez', async () => {
+  await nueva(diaria(540));
+  await nueva(diaria(550));
+  const tomas = estado.hoy();
+  await Promise.all([estado.apuntarVarias(tomas, h('09:30')), estado.apuntarVarias(tomas, h('09:30'))]);
+  expect(estado.apuntes().map((a) => [a.hora, a.estado])).toEqual([
+    [h('09:30'), 'tomada'],
+    [h('09:30'), 'tomada'],
+  ]);
+  await estado.deshacer();
+  expect(estado.hoy().map((t) => t.estado)).toEqual(['toca', 'toca']);
+});

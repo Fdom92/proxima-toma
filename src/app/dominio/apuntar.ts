@@ -65,6 +65,20 @@ export function opcionesSiguiente(toma: Toma, hora: number): { desdeReal: number
   return { desdeReal: hora + pauta.horas * HORA, mantener: mantener > hora ? mantener : null };
 }
 
+/** Pasado este tiempo, lo normal es que se tomara a su hora y no ahora: hay que preguntarlo. */
+const RETRASO = 2 * HORA;
+
+/** Las que se pueden apuntar como tomadas ahora sin avisar ni preguntar nada; una por medicina. */
+export function directas(tomas: Toma[], ahora: number, apuntes: Apunte[]): Toma[] {
+  const vistas = new Set<string>();
+  return tomas.filter((t) => {
+    if (t.estado !== 'toca' || ahora - t.hora > RETRASO || vistas.has(t.medicina.id)) return false;
+    if (avisosAntes(t, ahora, apuntes).length || opcionesSiguiente(t, ahora)) return false;
+    vistas.add(t.medicina.id);
+    return true;
+  });
+}
+
 /** La última vez que el reloj marcó ese minuto del día: a las 00:10, «23:50» es ayer. */
 export function horaPasada(minuto: number, ahora: number): number {
   const hoy = enMinuto(ahora, minuto);

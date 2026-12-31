@@ -73,6 +73,12 @@ Con el uso normal, Hoy cabe entera desde 360 × 640, sin desplazarse: el reloj o
 ### Centro del reloj, por prioridad
 Sin apuntar de antes, toca ahora, cuánto falta para la siguiente, ya se puede repetir, todo listo.
 
+Si anuncia algo pendiente, tocarlo abre esa toma o la lista. Si no, no hace nada.
+
+## Apuntar sin abrir la ficha
+- En el registro y en la lista de un grupo, cada toma que toca hoy lleva «✓ Tomada», que la apunta a la hora actual. Si hay avisos, se movería el plan o han pasado más de 2 horas, abre la ficha.
+- En la lista de un grupo, «✓ Tomadas 3» apunta juntas las de una misma persona que no necesiten la ficha. Se deshacen de una vez.
+
 ## Ficha emergente de una toma
 - **Pendiente:** «Tomada ahora», «Fue a otra hora», «No se tomó» y «Dejar de tomar esta medicina». Muestra cuándo fue la última. Las repetibles no tienen «No se tomó».
 - **Apuntada:** corregir la hora, nota («vomitó»), borrar.

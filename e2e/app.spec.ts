@@ -212,3 +212,36 @@ test('una persona nueva: color que no se repite y foto ajustada', async ({ page 
   await page.reload();
   await expect(page.locator('.personas pt-avatar img')).toHaveCount(1);
 });
+
+test('el centro del reloj abre lo que toca y se apuntan juntas de un toque', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-10T10:00:00+01:00') });
+  await entrar(page);
+  await page.locator('.medio').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // En un móvil estrecho, un nombre largo no se parte: baja el botón
+  await page.setViewportSize({ width: 360, height: 640 });
+  for (const nombre of ['Omeprazol', 'Hidroclorotiazida', 'Vitamina D']) {
+    await elegir(page, nombre);
+    await page.getByLabel('Esta toma').selectOption('prevista');
+    await page.getByLabel('Hora', { exact: true }).fill('10:30');
+    await boton(page, 'Guardar').click();
+    await expect(page.getByLabel('Esta toma')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  await page.clock.runFor(35 * 60_000);
+  await page
+    .getByRole('button', { name: /Toca ahora/ })
+    .first()
+    .click();
+  const alto = async (n: string) =>
+    (await page.locator('pt-hoja .linea span > b', { hasText: n }).boundingBox())!.height;
+  expect(await alto('Hidroclorotiazida')).toBe(await alto('Omeprazol'));
+  await boton(page, 'Tomada: Omeprazol').click();
+  await expect(page.getByText('1 de 3 tomas hechas')).toBeVisible();
+  await boton(page, '✓ Tomadas 2').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('3 de 3 tomas hechas')).toBeVisible();
+  await boton(page, 'Deshacer').click();
+  await expect(page.getByText('1 de 3 tomas hechas')).toBeVisible();
+});

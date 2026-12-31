@@ -3,6 +3,7 @@ import { textoHora } from '../dominio/tiempo';
 import { Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
 import { colorDe } from './colores';
+import { textoToma } from './textos';
 
 export const TEXTO_ESTADO = {
   tomada: 'Tomada',
@@ -17,14 +18,14 @@ export const TEXTO_ESTADO = {
   selector: 'pt-linea',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button type="button" class="linea" (click)="abrir.emit(toma())">
+    <button type="button" class="linea" [class.con-boton]="conBoton()" (click)="abrir.emit(toma())">
       <b>{{ hora() }}</b>
       <i [style.background]="color()"></i>
       <span
         ><b>{{ toma().medicina.nombre }}</b
         ><small>{{ detalle() }}</small></span
       >
-      <span class="estado">
+      <span class="estado" [class.oculto]="conBoton()">
         @if (toma().estado === 'toca') {
           <span class="etiqueta">{{ tarde() ? 'Sin apuntar' : 'Toca ahora' }}</span>
         } @else {
@@ -32,15 +33,27 @@ export const TEXTO_ESTADO = {
         }
       </span>
     </button>
+    @if (conBoton()) {
+      <button type="button" class="rapida" [attr.aria-label]="'Tomada: ' + nombre()" (click)="tomada.emit(toma())">
+        ✓ Tomada
+      </button>
+    }
   `,
 })
 export class PtLinea {
   private readonly estado = inject(Estado);
   readonly toma = input.required<Toma>();
   readonly tarde = input(false);
+  /** Con botón para apuntarla sin abrirla. */
+  readonly rapida = input(false);
   readonly abrir = output<Toma>();
+  readonly tomada = output<Toma>();
+  protected readonly conBoton = computed(() => this.rapida() && this.toma().estado === 'toca');
   protected readonly textos = TEXTO_ESTADO;
   private readonly persona = computed(() => this.estado.buscarPersona(this.toma().medicina.personaId));
+  protected readonly nombre = computed(() =>
+    textoToma(this.toma(), this.persona()?.nombre, this.estado.personas().length > 1),
+  );
   protected readonly hora = computed(() => textoHora(this.toma().hora));
   protected readonly color = computed(() => colorDe(this.persona()));
   protected readonly marca = computed(() => ({ tomada: '✓ ', no: '✕ ' })[this.toma().estado as string] ?? '');
