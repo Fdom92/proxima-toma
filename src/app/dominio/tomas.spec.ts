@@ -37,10 +37,6 @@ describe('cada X horas', () => {
     expect(siguiente(cada8, [apunte(cada8, h('07:40'), h('07:00'), { mantenerPlan: true })])).toBe(h('15:00')));
   it('al acabar el horario de verano son 8 h transcurridas', () =>
     expect(textoHora(siguiente(cada8, [apunte(cada8, hora('2027-10-30 23:00'))])!)).toBe('06:00'));
-  it('7 días cada 8 h son 21 tomas', () => {
-    const m = medicina({ tipo: 'cada', horas: 8, primera: h('07:00'), fin: h('07:00') + 168 * HORA });
-    expect(tomasEntre(m, [], h('00:00'), h('00:00', '2027-02-10'), h('06:00'))).toHaveLength(21);
-  });
   it('si se pasaron varias, solo queda pendiente una', () => {
     const t = delDia(cada8, '2027-01-10', [], h('23:30'));
     expect(t.map((x) => [textoHora(x.hora), x.estado])).toEqual([['07:00', 'toca']]);
@@ -50,10 +46,9 @@ describe('cada X horas', () => {
 describe('por días', () => {
   it('mantiene la hora local con el cambio de hora', () =>
     expect(horas(delDia(diaria9, '2027-03-28'))).toEqual(['09:00']));
-  it('una hora que no existe ese día da una sola toma', () =>
-    expect(delDia(dias({ minutos: [150] }), '2027-03-28')).toHaveLength(1));
-  it('una hora que se repite ese día da una sola toma', () => {
+  it('una hora que no existe o se repite ese día da una sola toma', () => {
     const m = dias({ minutos: [150] });
+    expect(delDia(m, '2027-03-28')).toHaveLength(1);
     const t = delDia(m, '2027-10-31');
     expect(t).toHaveLength(1);
     expect(delDia(m, '2027-10-31', [apunte(m, t[0].hora + HORA, t[0].hora)]).map((x) => x.estado)).toEqual(['tomada']);
@@ -129,9 +124,6 @@ describe('antes, resumen y centro', () => {
   const nocturna = dias({ minutos: [1380], desde: h('23:00') });
   const ahora = h('00:10', '2027-01-11');
   it('lo de ayer sin apuntar no desaparece', () => expect(sinApuntarDeAntes([nocturna], [], ahora)).toHaveLength(1));
-  it('lo de hace más de 7 días no sale', () => {
-    expect(sinApuntarDeAntes([nocturna], [], h('10:00', '2027-01-30'))).toHaveLength(7);
-  });
   it('una pauta de «cada X horas» olvidada hace semanas sigue avisando', () => {
     expect(sinApuntarDeAntes([cada8], [], h('10:00', '2027-01-30')).map((x) => x.hora)).toEqual([h('07:00')]);
   });

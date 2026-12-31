@@ -16,11 +16,9 @@ it('avisa aunque la otra toma sea del mismo minuto', () =>
   expect(tipos(avisos(suelta, '12:08', [a(suelta, '12:08')]))).toEqual(['cerca']));
 it('avisa al apuntar con retraso una anterior a otra', () =>
   expect(avisos(suelta, '11:30', [a(suelta, '12:08')])[0]).toMatchObject({ separacion: 38 * MINUTO, cadaHoras: 8 }));
-it('pautada cada 8 h: 30 minutos de margen', () => {
+it('cada 8 h: 30 minutos de margen si está pautada, ninguno si es suelta', () => {
   expect(avisos(pautada, '14:30', [a(pautada, '07:00')], '15:00')).toEqual([]);
   expect(tipos(avisos(pautada, '14:29', [a(pautada, '07:00')], '15:00'))).toEqual(['cerca']);
-});
-it('suelta cada 8 h: sin margen', () => {
   expect(tipos(avisos(suelta, '14:59', [a(suelta, '07:00')]))).toEqual(['cerca']);
   expect(avisos(suelta, '15:00', [a(suelta, '07:00')])).toEqual([]);
 });
@@ -42,13 +40,13 @@ it('por días: avisa si falta más de 1 hora', () => {
   expect(avisos(diaria, '20:00', [], '21:00')).toEqual([]);
 });
 
-it('29 minutos de desvío no preguntan', () =>
-  expect(opcionesSiguiente(toma(pautada, h('15:00')), h('15:29'))).toBeNull());
-it('30 minutos preguntan', () =>
+it('pregunta desde 30 minutos de desvío', () => {
+  expect(opcionesSiguiente(toma(pautada, h('15:00')), h('15:29'))).toBeNull();
   expect(opcionesSiguiente(toma(pautada, h('15:00')), h('15:30'))).toEqual({
     desdeReal: h('23:30'),
     mantener: h('23:00'),
-  }));
+  });
+});
 it('tras días sin abrir no ofrece un plan ya pasado', () =>
   expect(opcionesSiguiente(toma(pautada, h('07:00', '2027-01-07')), h('10:00'))).toEqual({
     desdeReal: h('18:00'),

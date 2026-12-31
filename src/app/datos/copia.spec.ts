@@ -29,14 +29,15 @@ const estropeada = (c: (d: any) => void) => {
 
 it('exportar y leer devuelve lo mismo, fotos y borrados incluidos', () =>
   expect(leer(exportar(datos(), 5))).toEqual({ creada: 5, datos: datos() }));
-it.each<[string, (x: any) => void]>([
-  ['otra aplicación', (x) => (x.app = 'otra')],
-  ['una versión superior', (x) => (x.version = 2)],
-  ['una medicina sin persona', (x) => (x.datos.medicinas[0].personaId = 'nadie')],
-  ['cada 0 horas', (x) => (x.datos.medicinas[0].versiones[0].pauta.horas = 0)],
-  ['un apunte sin medicina', (x) => (x.datos.apuntes[0].medicinaId = 'nada')],
-  ['una hora que no es número', (x) => (x.datos.apuntes[0].hora = '07:00')],
-])('rechaza %s', (_, c) => expect(estropeada(c)).toThrow(CopiaNoValida));
-it('rechaza un texto roto', () => {
-  for (const t of ['', '{', 'null', '[]', '"hola"']) expect(() => leer(t)).toThrow(CopiaNoValida);
+it('rechaza un archivo ajeno, posterior, incompleto o roto', () => {
+  const malos: ((x: any) => void)[] = [
+    (x) => (x.app = 'otra'),
+    (x) => (x.version = 2),
+    (x) => (x.datos.medicinas[0].personaId = 'nadie'),
+    (x) => (x.datos.medicinas[0].versiones[0].pauta.horas = 0),
+    (x) => (x.datos.apuntes[0].medicinaId = 'nada'),
+    (x) => (x.datos.apuntes[0].hora = '07:00'),
+  ];
+  for (const c of malos) expect(estropeada(c), String(c)).toThrow(CopiaNoValida);
+  for (const t of ['', '{', 'null', '[]', '"hola"']) expect(() => leer(t), t).toThrow(CopiaNoValida);
 });
