@@ -139,7 +139,7 @@ export function aPdf(i: Informe): Uint8Array<ArrayBuffer> {
   return montar(h.paginas);
 }
 
-export const AVISO = 'Apuntado en casa con la app Próxima toma. No es un documento médico.';
+const AVISO = 'Apuntado en casa con la app Próxima toma. No es un documento médico.';
 
 function montar(paginas: string[]): Uint8Array<ArrayBuffer> {
   const fuente = (n: string) => `<< /Type /Font /Subtype /Type1 /BaseFont /${n} /Encoding /WinAnsiEncoding >>`;

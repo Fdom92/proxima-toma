@@ -9,7 +9,7 @@ Estado: alcance acordado el 31/12/2026, para poder probar la app con familias. L
 - El motivo de ir antes de apuntar: en iPhone, la app instalada puede empezar vacía.
 
 ## Informe
-- Desde el historial: persona y 7, 14 o 30 días **(P)**. Se ve en pantalla y se envía o guarda en PDF.
+- Desde el historial: persona y 7, 14 o 30 días **(P)**. Solo salen esas opciones y el botón para enviarlo o guardarlo en PDF, sin vista previa.
 - Lleva la pauta actual, las tomas (hechas, saltadas y sin apuntar), las temperaturas y las notas. Tomas y temperaturas van en apartados distintos: el informe no las relaciona ni interpreta.
 - Dice que se ha apuntado en casa. Se crea en el móvil y no se envía a ningún sitio salvo que la persona lo comparta.
 

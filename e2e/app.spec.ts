@@ -170,8 +170,9 @@ test('el informe se guarda en PDF', async ({ page }) => {
   await apuntarAhora(page, 'Ibuprofeno');
   await boton(page, 'Historial').click();
   await boton(page, 'Informe para el médico').click();
-  await expect(page.locator('.informe', { hasText: 'Tomas' })).toContainText('Ibuprofeno. Tomada');
   const [archivo] = await Promise.all([page.waitForEvent('download'), boton(page, 'Enviar o guardar en PDF').click()]);
   expect(archivo.suggestedFilename()).toMatch(/^informe-.*\.pdf$/);
-  expect((await readFile((await archivo.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
+  const pdf = await readFile((await archivo.path())!, 'latin1');
+  expect(pdf.startsWith('%PDF-')).toBe(true);
+  expect(pdf).toContain('Ibuprofeno');
 });

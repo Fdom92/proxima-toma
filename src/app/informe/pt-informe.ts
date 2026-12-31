@@ -4,9 +4,9 @@ import { Hoja } from '../comun/hoja';
 import { claveLocal } from '../dominio/tiempo';
 import { Estado } from '../estado/estado';
 import { crearInforme } from './informe';
-import { aPdf, AVISO } from './pdf';
+import { aPdf } from './pdf';
 
-/** Lo apuntado de una persona, para enseñarlo o llevárselo al médico. */
+/** Elige de quién y cuántos días lleva el informe para el médico, y lo da en PDF. */
 @Component({
   selector: 'pt-informe',
   imports: [Hoja],
@@ -29,35 +29,8 @@ import { aPdf, AVISO } from './pdf';
             <button type="button" [attr.aria-pressed]="dias() === n" (click)="dias.set(n)">{{ n }} días</button>
           }
         </div>
-        @if (informe(); as i) {
+        @if (informe()) {
           <button type="button" class="principal" (click)="enviar()">Enviar o guardar en PDF</button>
-          <small>{{ i.periodo }}. {{ aviso }}</small>
-          <section class="informe">
-            <h3>Pauta actual</h3>
-            @for (m of i.medicinas; track $index) {
-              <p>
-                <b>{{ m.nombre }}.</b> {{ m.pauta }}
-              </p>
-            } @empty {
-              <p>Sin medicación.</p>
-            }
-          </section>
-          @for (parte of partes(); track parte.titulo) {
-            <section class="informe">
-              <h3>{{ parte.titulo }}</h3>
-              @for (d of parte.dias; track d.titulo) {
-                <h4>{{ d.titulo }}</h4>
-                @for (f of d.filas; track $index) {
-                  <p>
-                    <b>{{ f.hora }}</b> {{ f.texto }}{{ f.estado ? '. ' + f.estado : ''
-                    }}{{ f.nota ? '. ' + f.nota : '' }}
-                  </p>
-                }
-              } @empty {
-                <p>Nada apuntado en estos días.</p>
-              }
-            </section>
-          }
         }
       </div>
     </pt-hoja>
@@ -66,7 +39,6 @@ import { aPdf, AVISO } from './pdf';
 export class PtInforme {
   protected readonly estado = inject(Estado);
   readonly cerrar = output<void>();
-  protected readonly aviso = AVISO;
   protected readonly dias = signal(14);
   protected readonly elegida = signal(this.estado.persona()?.id ?? '');
   protected readonly persona = computed(() => {
@@ -86,10 +58,6 @@ export class PtInforme {
       this.estado.ahora(),
     );
   });
-  protected readonly partes = computed(() => [
-    { titulo: 'Tomas', dias: this.informe()?.tomas ?? [] },
-    { titulo: 'Temperatura', dias: this.informe()?.temperaturas ?? [] },
-  ]);
   protected readonly valor = (e: Event) => (e.target as HTMLSelectElement).value;
 
   protected enviar(): void {
