@@ -38,7 +38,10 @@ const DIAS = 14;
       }
       <section class="cuerpo copia">
         <h3>Copia de seguridad</h3>
-        <p>Tus datos solo están en este móvil. La copia lleva nombres, fotos y medicinas: guárdala en un sitio tuyo.</p>
+        <p>
+          Tus datos solo están en este móvil. La copia lleva nombres, fotos, medicinas y temperaturas: guárdala en un
+          sitio tuyo.
+        </p>
         <button type="button" (click)="guardar()">Guardar una copia</button>
         <button type="button" (click)="archivo.click()">Importar una copia</button>
         <input
@@ -114,7 +117,7 @@ export class PtHistorial {
       const { creada, datos } = leer(await archivo.text());
       const vivos = (x: { borrado?: boolean }[]) => x.filter((r) => !r.borrado).length;
       const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
-      const resumen = `${cuantos(vivos(datos.personas), 'persona', 'personas')}, ${cuantos(vivos(datos.medicinas), 'medicina', 'medicinas')} y ${cuantos(vivos(datos.apuntes), 'toma apuntada', 'tomas apuntadas')}`;
+      const resumen = `${cuantos(vivos(datos.personas), 'persona', 'personas')}, ${cuantos(vivos(datos.medicinas), 'medicina', 'medicinas')}, ${cuantos(vivos(datos.apuntes), 'toma apuntada', 'tomas apuntadas')} y ${cuantos(vivos(datos.temperaturas), 'temperatura', 'temperaturas')}`;
       this.leida.set({ creada, datos, resumen });
     } catch {
       this.error.set('Ese archivo no es una copia de Próxima toma, o está dañado. No se ha cambiado nada.');

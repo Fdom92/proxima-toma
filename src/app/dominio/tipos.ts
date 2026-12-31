@@ -62,6 +62,15 @@ export interface Apunte extends Registro {
   nota?: string;
 }
 
+/** Solo es un registro: ninguna regla de tomas la usa. */
+export interface Temperatura extends Registro {
+  personaId: string;
+  hora: number;
+  /** En grados Celsius. */
+  grados: number;
+  nota?: string;
+}
+
 export type EstadoToma = 'tomada' | 'no' | 'toca' | 'luego' | 'repetible';
 
 export interface Toma {

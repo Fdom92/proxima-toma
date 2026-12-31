@@ -71,3 +71,41 @@ test('una copia recupera los datos perdidos y un archivo malo no cambia nada', a
   await expect(otroMovil.getByText('1 de 1 tomas hechas')).toBeVisible();
   await contexto.close();
 });
+
+test('apunta la temperatura, la corrige y no cambia las tomas', async ({ page }) => {
+  await page.goto('');
+  await page.getByRole('button', { name: /^Temperatura/ }).click();
+  const hoja = page.getByRole('dialog', { name: 'Temperatura', exact: true });
+  await hoja.getByLabel('Grados').fill('385');
+  await boton(page, 'Apuntar temperatura').click();
+  await expect(hoja.getByRole('alert')).toContainText('entre 30 y 45');
+  await hoja.getByLabel('Grados').fill('38,5');
+  await boton(page, 'Apuntar temperatura').click();
+  await hoja.getByRole('button', { name: /38,5 °C/ }).click();
+  const corregir = page.getByRole('dialog', { name: 'Corregir temperatura' });
+  await corregir.getByLabel('Grados').fill('37.9');
+  await corregir.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(corregir).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Temperatura/ })).toContainText('37,9 °C');
+  await expect(page.getByText('Sin tomas hoy', { exact: true })).toBeVisible();
+});
+
+test('viendo a todos, hay que elegir de quién es la temperatura', async ({ page }) => {
+  await page.goto('');
+  await boton(page, 'Añadir persona').click();
+  await page.getByRole('dialog').getByLabel('Nombre').fill('Lucía');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^(Guardar|Añadir)/ })
+    .click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Todos/ }).click();
+  await page.getByRole('button', { name: /^Temperatura/ }).click();
+  await page.getByLabel('Grados').fill('38,5');
+  await boton(page, 'Apuntar temperatura').click();
+  await expect(page.getByRole('alert')).toContainText('Elige de quién es.');
+  await page.getByLabel('De quién').selectOption('Lucía');
+  await boton(page, 'Apuntar temperatura').click();
+  await expect(page.getByText('Temperatura de Lucía: 38,5 °C').last()).toBeVisible();
+});

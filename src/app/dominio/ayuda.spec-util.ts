@@ -1,5 +1,5 @@
 // Ayudas para los tests: horas locales legibles y registros mínimos
-import { Apunte, Medicina, Pauta, Toma } from './tipos';
+import { Apunte, Medicina, Pauta, Temperatura, Toma } from './tipos';
 import { claveLocal } from './tiempo';
 
 export const hora = (t: string): number => new Date(t.replace(' ', 'T')).getTime();
@@ -24,6 +24,13 @@ export const apunte = (m: Medicina, real: number, prevista = real, extra: Partia
   estado: 'tomada',
   cantidad: '1',
   ...(m.versiones.at(-1)!.pauta.tipo === 'dias' ? { clave: claveLocal(prevista) } : {}),
+  ...extra,
+});
+export const temperatura = (hora: number, grados: number, extra: Partial<Temperatura> = {}): Temperatura => ({
+  ...registro(),
+  personaId: 'yo',
+  hora,
+  grados,
   ...extra,
 });
 export const toma = (m: Medicina, t: number, extra: Partial<Toma> = {}): Toma => ({

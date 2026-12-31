@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { AvisosPuestos } from '../dominio/calendario';
-import { Apunte, Medicina, Persona } from '../dominio/tipos';
+import { Apunte, Medicina, Persona, Temperatura } from '../dominio/tipos';
 
 export interface Ajustes {
   registroAbierto: boolean;
@@ -16,6 +16,7 @@ export interface Datos {
   personas: Persona[];
   medicinas: Medicina[];
   apuntes: Apunte[];
+  temperaturas: Temperatura[];
   ajustes: Ajustes;
 }
 export type Cambios = Partial<Datos>;
@@ -29,8 +30,8 @@ export const AJUSTES: Ajustes = {
 };
 
 const BASE = 'proxima-toma';
-const VERSION = 1;
-const TABLAS = ['personas', 'medicinas', 'apuntes'] as const;
+const VERSION = 2;
+const TABLAS = ['personas', 'medicinas', 'apuntes', 'temperaturas'] as const;
 const TODO = [...TABLAS, 'ajustes'];
 
 @Injectable({ providedIn: 'root' })
@@ -41,11 +42,11 @@ export class Almacen {
 
   async abrir(): Promise<Datos> {
     const t = (await this.conexion()).transaction(TODO);
-    const [personas, medicinas, apuntes, ajustes] = await Promise.all([
+    const [personas, medicinas, apuntes, temperaturas, ajustes] = await Promise.all([
       ...TABLAS.map((n) => pedir(t.objectStore(n).getAll())),
       pedir(t.objectStore('ajustes').get('ajustes')),
     ]);
-    const datos: Datos = { personas, medicinas, apuntes, ajustes: { ...AJUSTES, ...ajustes } };
+    const datos: Datos = { personas, medicinas, apuntes, temperaturas, ajustes: { ...AJUSTES, ...ajustes } };
     if (!datos.personas.some((p) => !p.borrado)) {
       const yo: Persona = {
         id: crypto.randomUUID(),
@@ -99,9 +100,10 @@ export class Almacen {
       const r = indexedDB.open(BASE, VERSION);
       r.onupgradeneeded = (e) => {
         if (e.oldVersion < 1) {
-          TABLAS.forEach((n) => r.result.createObjectStore(n, { keyPath: 'id' }));
+          for (const n of ['personas', 'medicinas', 'apuntes']) r.result.createObjectStore(n, { keyPath: 'id' });
           r.result.createObjectStore('ajustes');
         }
+        if (e.oldVersion < 2) r.result.createObjectStore('temperaturas', { keyPath: 'id' });
       };
       r.onsuccess = () => {
         const soltar = () => (this.base = undefined);

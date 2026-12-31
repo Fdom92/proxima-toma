@@ -6,7 +6,8 @@ import { PtHistorial } from '../historial/historial';
 import { Instalacion, PtInstalar, PtNotasApp } from '../instalar/instalar';
 import { PtLinea } from '../comun/linea';
 import { textoToma } from '../comun/textos';
-import { textoFecha, textoHora } from '../dominio/tiempo';
+import { textoGrados } from '../dominio/temperatura';
+import { textoDuracion, textoFecha, textoHora } from '../dominio/tiempo';
 import { resumen } from '../dominio/tomas';
 import { Medicina, Persona, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
@@ -17,6 +18,7 @@ import { PtFilaPersonas } from '../personas/fila';
 import { PtListaPersonas } from '../personas/lista';
 import { PtPersona } from '../personas/persona';
 import { PtReloj } from '../reloj/reloj';
+import { PtTemperaturas } from '../temperatura/temperaturas';
 
 @Component({
   selector: 'pt-hoy',
@@ -34,6 +36,7 @@ import { PtReloj } from '../reloj/reloj';
     PtPersona,
     PtLinea,
     PtReloj,
+    PtTemperaturas,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -115,10 +118,19 @@ import { PtReloj } from '../reloj/reloj';
           <p>Aún no hay tomas hoy.</p>
         }
       </div>
+      <button type="button" class="plegar temperatura" (click)="viendoTemperaturas.set(true)">
+        <span
+          ><b>Temperatura</b><small>{{ temperatura() }}</small></span
+        >
+        <pt-icono cual="derecha" />
+      </button>
       <button type="button" class="principal pegado" (click)="anadiendo.set({})">Añadir medicación</button>
     </main>
     @if (instalacion.ayuda()) {
       <pt-instalar (cerrar)="instalacion.ayuda.set(false)" />
+    }
+    @if (viendoTemperaturas()) {
+      <pt-temperaturas (cerrar)="viendoTemperaturas.set(false)" />
     }
     @if (viendoHistorial()) {
       <pt-historial (cerrar)="viendoHistorial.set(false)" (abrir)="abrir([$event])" />
@@ -166,9 +178,10 @@ export class PtHoy {
   protected readonly anadiendo = signal<{ minuto?: number; editar?: Medicina } | null>(null);
   protected readonly instalacion = inject(Instalacion);
   protected readonly viendoHistorial = signal(false);
+  protected readonly viendoTemperaturas = signal(false);
   private readonly copia = inject(Copia);
   protected readonly avisarCopia = computed(
-    () => !this.estado.ajustes().copiaAvisada && this.estado.apuntes().length >= 10,
+    () => !this.estado.ajustes().copiaAvisada && this.estado.apuntes().length + this.estado.temperaturas().length >= 10,
   );
   protected readonly viendoPersonas = signal(false);
   protected readonly persona = signal<{ editar?: Persona } | null>(null);
@@ -181,6 +194,14 @@ export class PtHoy {
     const { pendientes } = this.cuenta();
     if (!this.estado.hoy().length) return 'Sin tomas';
     return pendientes ? `${pendientes} ${pendientes === 1 ? 'pendiente' : 'pendientes'}` : 'Nada pendiente';
+  });
+  protected readonly temperatura = computed(() => {
+    const personas = this.estado.personas();
+    const p = this.estado.persona() ?? (personas.length === 1 ? personas[0] : null);
+    if (!p) return 'Apuntar o ver';
+    const ultima = this.estado.temperaturas().find((t) => t.personaId === p.id);
+    if (!ultima) return 'Sin apuntar';
+    return `${textoGrados(ultima.grados)}, hace ${textoDuracion(this.estado.ahora() - ultima.hora)}`;
   });
   protected readonly manana = computed(() => {
     const t = this.estado.manana();

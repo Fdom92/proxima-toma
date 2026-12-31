@@ -805,6 +805,51 @@ pt-anillo i {
   padding-top: 16px;
 }
 
+/* Temperatura */
+.plegar.temperatura {
+  margin-top: 8px;
+}
+.medicion {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 10px;
+}
+.linea.temperatura {
+  grid-template-columns: 52px 1fr auto;
+}
+pt-grafica {
+  display: grid;
+  gap: 8px;
+}
+pt-grafica svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+pt-grafica text {
+  fill: var(--tinta);
+  font-size: 12px;
+}
+pt-grafica .guia {
+  stroke: var(--linea);
+  opacity: 0.5;
+}
+pt-grafica .cursor {
+  stroke: var(--tinta);
+  opacity: 0.5;
+}
+pt-grafica polyline {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+pt-grafica circle {
+  fill: var(--tinta);
+  stroke: var(--tarjeta);
+  stroke-width: 2;
+}
+
 /* Instalar */
 .pasos-instalar {
   list-style: none;

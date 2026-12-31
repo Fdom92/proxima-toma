@@ -1,4 +1,4 @@
-import { h, medicina, apunte } from '../dominio/ayuda.spec-util';
+import { h, medicina, apunte, temperatura } from '../dominio/ayuda.spec-util';
 import { Persona } from '../dominio/tipos';
 import { AJUSTES, Datos } from './almacen';
 import { CopiaNoValida, exportar, leer } from './copia';
@@ -20,7 +20,9 @@ const s = medicina(
   { borrado: true },
 );
 const a = apunte(m, h('07:00'));
-const datos = (): Datos => structuredClone({ personas: [yo], medicinas: [m, s], apuntes: [a], ajustes: AJUSTES });
+const t = temperatura(h('08:00'), 38.5, { nota: 'oído' });
+const datos = (): Datos =>
+  structuredClone({ personas: [yo], medicinas: [m, s], apuntes: [a], temperaturas: [t], ajustes: AJUSTES });
 const estropeada = (c: (d: any) => void) => {
   const x = JSON.parse(exportar(datos(), 5));
   c(x);
@@ -32,12 +34,20 @@ it('exportar y leer devuelve lo mismo, fotos y borrados incluidos', () =>
 it('rechaza un archivo ajeno, posterior, incompleto o roto', () => {
   const malos: ((x: any) => void)[] = [
     (x) => (x.app = 'otra'),
-    (x) => (x.version = 2),
+    (x) => (x.version = 3),
     (x) => (x.datos.medicinas[0].personaId = 'nadie'),
     (x) => (x.datos.medicinas[0].versiones[0].pauta.horas = 0),
     (x) => (x.datos.apuntes[0].medicinaId = 'nada'),
     (x) => (x.datos.apuntes[0].hora = '07:00'),
+    (x) => delete x.datos.temperaturas,
+    (x) => (x.datos.temperaturas[0].personaId = 'nadie'),
+    (x) => (x.datos.temperaturas[0].grados = 385),
   ];
   for (const c of malos) expect(estropeada(c), String(c)).toThrow(CopiaNoValida);
   for (const t of ['', '{', 'null', '[]', '"hola"']) expect(() => leer(t), t).toThrow(CopiaNoValida);
+});
+it('admite una copia de la primera versión, sin temperaturas', () => {
+  const { temperaturas, ...antes } = datos();
+  const x = JSON.stringify({ app: 'proxima-toma', version: 1, creada: 5, datos: antes });
+  expect(leer(x).datos).toEqual({ ...antes, temperaturas: [] });
 });
