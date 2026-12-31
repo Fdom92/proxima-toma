@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { casa, persona, sembrar } from './datos';
+import { casa, persona, recargar, sembrar } from './datos';
 
 test.use({ viewport: { width: 360, height: 780 } });
 const boton = (page: Page, nombre: string | RegExp) => page.getByRole('button', { name: nombre, exact: true });
@@ -42,7 +42,7 @@ test('elegir a alguien filtra el reloj y el registro, y tiñe la esfera', async 
   await boton(page, 'Añadir medicación').click();
   await expect(page.getByLabel('Para quién')).toHaveValue('mama');
   await boton(page, 'Cerrar').click();
-  await page.reload();
+  await recargar(page);
   await expect(enFila(page, 'Mamá')).toHaveAttribute('aria-pressed', 'true');
   await enFila(page, 'Todos').click();
   await expect(page.getByText('7 de 10 tomas hechas')).toBeVisible();
@@ -89,7 +89,7 @@ test('una foto se reduce y se guarda; un archivo que no lo es, avisa', async ({ 
     .setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
   await expect(page.locator('.muestra img')).toBeVisible();
   await boton(page, 'Guardar').click();
-  await page.reload();
+  await recargar(page);
   const img = enFila(page, 'Lucía').locator('img');
   await expect(img).toBeVisible();
   expect(

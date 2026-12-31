@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { recargar } from './datos';
 
 test.use({ serviceWorkers: 'allow', viewport: { width: 390, height: 844 } });
 
@@ -23,7 +24,7 @@ test('tras la primera visita abre sin red, con su letra, y guarda lo apuntado', 
     .toBe(0);
 
   await context.setOffline(true);
-  await page.reload();
+  await recargar(page);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Hoy,');
   expect(await page.evaluate(() => document.fonts.load('700 20px Rubik').then((f) => f.length))).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Añadir medicación' }).click();
@@ -32,7 +33,7 @@ test('tras la primera visita abre sin red, con su letra, y guarda lo apuntado', 
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText('1 de 1 tomas hechas')).toBeVisible();
-  await page.reload();
+  await recargar(page);
   await expect(page.getByText('1 de 1 tomas hechas')).toBeVisible();
   await page.goto('?origen=inicio');
   await expect(page.getByText('1 de 1 tomas hechas')).toBeVisible();

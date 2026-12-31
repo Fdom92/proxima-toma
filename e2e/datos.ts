@@ -126,3 +126,19 @@ export async function sembrar(page: Page, datos: Partial<Datos>, ahora = '2027-0
   await page.goto('');
   await page.locator('pt-hoy').waitFor();
 }
+
+/** Recarga cuando ha terminado de guardarse lo último que se ha hecho. */
+export async function recargar(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((ok) => {
+        const p = indexedDB.open('proxima-toma');
+        p.onsuccess = () => {
+          // Espera su turno detrás de cualquier escritura pendiente
+          const tx = p.result.transaction([...p.result.objectStoreNames], 'readwrite');
+          tx.oncomplete = () => (p.result.close(), ok());
+        };
+      }),
+  );
+  await page.reload();
+}

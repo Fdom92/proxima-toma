@@ -1,5 +1,5 @@
 import { devices, expect, Page, test } from '@playwright/test';
-import { casa, sembrar } from './datos';
+import { casa, recargar, sembrar } from './datos';
 
 const boton = (page: Page, nombre: string) => page.getByRole('button', { name: nombre, exact: true });
 const conAyuda = () => ({ ...casa(), ajustes: { instalarVisto: false } as never });
@@ -10,7 +10,7 @@ test('se ofrece una sola vez, y sigue en el historial', async ({ page }) => {
   await expect(nota(page)).toContainText('Instala Próxima toma');
   await boton(page, 'Ahora no').click();
   await expect(nota(page)).toHaveCount(0);
-  await page.reload();
+  await recargar(page);
   await page.locator('pt-hoy').waitFor();
   await expect(nota(page)).toHaveCount(0);
   await boton(page, 'Historial').click();

@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { casa, hecha, med, persona, sembrar, t } from './datos';
+import { casa, hecha, med, persona, recargar, sembrar, t } from './datos';
 
 const pin = (page: Page, nombre: string | RegExp) =>
   page.locator('.pin').and(page.getByRole('button', { name: nombre }));
@@ -80,7 +80,7 @@ test('corregir hora y nota, recargar, borrar y deshacer', async ({ page }) => {
   await page.getByLabel('Nota').fill('<b>vomitó</b>');
   await boton(page, 'Guardar').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.reload();
+  await recargar(page);
   await abrirRegistro(page);
   await page.locator('.linea', { hasText: '10:05' }).click();
   await expect(page.getByLabel('Nota')).toHaveValue('<b>vomitó</b>');
@@ -117,7 +117,7 @@ test('el registro recuerda cómo se dejó', async ({ page }) => {
   await expect(boton(page, /^Registro de hoy/)).toContainText('3 pendientes');
   await abrirRegistro(page);
   await expect(page.locator('#registro .linea')).toHaveCount(11);
-  await page.reload();
+  await recargar(page);
   await expect(page.locator('#registro')).toBeVisible();
 });
 

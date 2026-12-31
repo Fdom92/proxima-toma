@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, Page, test } from '@playwright/test';
-import { casa, hecha, med, persona, sembrar, t } from './datos';
+import { casa, hecha, med, persona, recargar, sembrar, t } from './datos';
 
 test.use({ viewport: { width: 360, height: 740 } });
 const boton = (page: Page, nombre: string | RegExp) => page.getByRole('button', { name: nombre, exact: true });
@@ -82,7 +82,7 @@ test('guardar una copia, perder los datos e importarla los recupera', async ({ p
   await page.screenshot({ path: 'test-results/importar.png' });
   await boton(page, 'Importar').click();
   await expect(page.getByText('7 de 10 tomas hechas')).toBeVisible();
-  await page.reload();
+  await recargar(page);
   await expect(page.getByText('7 de 10 tomas hechas')).toBeVisible();
 });
 
@@ -101,7 +101,7 @@ test('a partir de 10 apuntes recuerda la copia, una sola vez', async ({ page }) 
   await expect(nota).toContainText('Tus datos solo están en este móvil. Guarda una copia de vez en cuando.');
   await boton(page, 'Entendido').click();
   await expect(nota).toHaveCount(0);
-  await page.reload();
+  await recargar(page);
   await page.locator('pt-hoy').waitFor();
   await expect(nota).toHaveCount(0);
 });
