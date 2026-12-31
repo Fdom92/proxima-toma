@@ -1,14 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Hoja } from '../comun/hoja';
 import { PtIcono } from '../comun/iconos';
+import { Mensaje } from '../comun/mensaje';
 import { Copia } from '../historial/copia';
 import { PtHistorial } from '../historial/historial';
 import { Instalacion, PtInstalar, PtNotasApp } from '../instalar/instalar';
 import { PtLinea } from '../comun/linea';
 import { textoToma } from '../comun/textos';
 import { tocaCopia } from '../datos/copia';
+import { directas } from '../dominio/apuntar';
 import { textoGrados } from '../dominio/temperatura';
-import { textoDuracion, textoFecha, textoHora } from '../dominio/tiempo';
+import { inicioDia, textoDuracion, textoFecha, textoHora } from '../dominio/tiempo';
 import { resumen } from '../dominio/tomas';
 import { Medicina, Persona, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
@@ -86,6 +88,7 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
         [persona]="estado.persona()"
         [ahora]="estado.ahora()"
         (toma)="abrir($event)"
+        (centro)="abrirCentro()"
         (hueco)="anadiendo.set({ minuto: $event })"
       />
       @if (manana(); as m) {
@@ -124,7 +127,7 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
       </div>
       <div id="registro" class="registro" [hidden]="!abierto()">
         @for (t of estado.hoy(); track t.medicina.id + (t.apunte?.id ?? t.hora)) {
-          <pt-linea [toma]="t" (abrir)="abrir([$event])" />
+          <pt-linea [toma]="t" [rapida]="true" (abrir)="abrir([$event])" (tomada)="tomada($event)" />
         } @empty {
           <p>Aún no hay tomas hoy.</p>
         }
@@ -143,10 +146,19 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
     @if (grupo(); as g) {
       <pt-hoja [titulo]="tituloGrupo(g)" (cerrar)="grupo.set(null)">
         <div>
-          @for (t of g; track $index) {
-            <pt-linea [toma]="t" (abrir)="abrir([$event])" />
+          @for (t of g; track t.medicina.id + t.hora) {
+            <pt-linea
+              [toma]="t"
+              [tarde]="esDeAntes(t)"
+              [rapida]="!esDeAntes(t)"
+              (abrir)="abrir([$event])"
+              (tomada)="tomada($event)"
+            />
           }
         </div>
+        @for (j of juntas(); track j.persona.id) {
+          <button type="button" class="principal" (click)="apuntarJuntas(j.tomas)">{{ j.texto }}</button>
+        }
       </pt-hoja>
     }
     @if (viendoPersonas()) {
@@ -192,6 +204,8 @@ export class PtHoy {
       ? `Tu última copia es de hace ${textoDuracion(this.estado.ahora() - ultimaCopia)}, y has apuntado cosas desde entonces.`
       : 'Tus datos solo están en este móvil: si se pierde o se borran, no se pueden recuperar.';
   });
+  private readonly mensaje = inject(Mensaje);
+  private apuntando = false;
   protected readonly viendoPersonas = signal(false);
   protected readonly persona = signal<{ editar?: Persona } | null>(null);
   protected readonly grupo = signal<Toma[] | null>(null);
@@ -228,7 +242,57 @@ export class PtHoy {
     this.toma.set(tomas.length > 1 ? null : { toma: tomas[0] });
   }
 
+  /** Lo pendiente que anuncia el centro del reloj. */
+  protected abrirCentro(): void {
+    const c = this.estado.centro();
+    if (c.tipo === 'repetible') this.abrir([c.toma]);
+    else if (c.tipo !== 'listo')
+      this.abrir([...this.estado.antes(), ...this.estado.hoy().filter((t) => t.estado === 'toca')]);
+  }
+
+  protected esDeAntes(t: Toma): boolean {
+    return t.estado === 'toca' && t.hora < inicioDia(this.estado.ahora());
+  }
+
+  /** Tomas del grupo que se pueden apuntar de una vez: siempre de una sola persona, para no equivocarse de quién. */
+  protected readonly juntas = computed(() => {
+    const g = directas(this.grupo() ?? [], this.estado.ahora(), this.estado.apuntes());
+    const varias = this.estado.personas().length > 1;
+    return this.estado.personas().flatMap((persona) => {
+      const tomas = g.filter((t) => t.medicina.personaId === persona.id);
+      if (tomas.length < 2) return [];
+      return [{ persona, tomas, texto: `✓ Tomadas ${tomas.length}${varias ? ` de ${persona.nombre}` : ''}` }];
+    });
+  });
+
+  /** Apunta sin abrir la ficha. Si hay algo que avisar o preguntar, la abre. */
+  protected tomada(t: Toma): void {
+    if (directas([t], Date.now(), this.estado.apuntes()).length) void this.apuntarJuntas([t]);
+    else this.abrir([t]);
+  }
+
+  protected async apuntarJuntas(tomas: Toma[]): Promise<void> {
+    if (this.apuntando) return;
+    this.apuntando = true;
+    const hora = Date.now();
+    const bien = await this.estado.apuntarVarias(tomas, hora);
+    this.apuntando = false;
+    if (!bien) return;
+    // En la lista se quedan las que faltan
+    const quedan = this.grupo()?.filter((t) => !tomas.includes(t)) ?? [];
+    this.grupo.set(quedan.some((t) => t.estado === 'toca') ? quedan : null);
+    const [t] = tomas;
+    const nombre = this.estado.buscarPersona(t.medicina.personaId)?.nombre;
+    const varias = this.estado.personas().length > 1;
+    const que =
+      tomas.length > 1 ? `${tomas.length} tomas${varias ? ` de ${nombre}` : ''}` : textoToma(t, nombre, varias);
+    this.mensaje.mostrar(`${que}: ${tomas.length > 1 ? 'tomadas' : 'tomada'} a las ${textoHora(hora)}`, () =>
+      this.estado.deshacer(),
+    );
+  }
+
   protected tituloGrupo(g: Toma[]): string {
+    if (g.some((t) => this.esDeAntes(t))) return 'Sin apuntar';
     const [a, b] = [textoHora(g[0].hora), textoHora(g.at(-1)!.hora)];
     return a === b ? `A las ${a}` : `De ${a} a ${b}`;
   }

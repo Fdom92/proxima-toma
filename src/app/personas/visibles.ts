@@ -7,9 +7,3 @@ export function visibles(personas: Persona[], elegida: string | null): { mostrad
   const otra = personas.find((p) => p.id === elegida && !primeras.includes(p)) ?? personas[3];
   return { mostradas: [...primeras, otra], resto: personas.length - 4 };
 }
-
-export function colorLibre(personas: Persona[], total: number): number {
-  const usados = new Set(personas.map((p) => p.color));
-  const libre = Array.from({ length: total }, (_, i) => i).find((i) => !usados.has(i));
-  return libre ?? personas.length % total;
-}

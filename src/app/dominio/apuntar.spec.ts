@@ -1,5 +1,5 @@
 import { Apunte, Medicina } from './tipos';
-import { avisosAntes, horaCorregida, horasIndicadas, horaPasada, opcionesSiguiente } from './apuntar';
+import { avisosAntes, directas, horaCorregida, horasIndicadas, horaPasada, opcionesSiguiente } from './apuntar';
 import { MINUTO } from './tiempo';
 import { apunte, h, hora, medicina, toma } from './ayuda.spec-util';
 
@@ -77,4 +77,24 @@ describe('corregir la hora de un apunte', () => {
     expect(horaCorregida(10, h('23:50', '2027-01-09'), h('10:00'))).toBe(h('00:10'));
   });
   it('no admite una hora que aún no ha llegado', () => expect(horaCorregida(780, h('09:00'), h('10:00'))).toBeNull());
+});
+describe('directas: las que se pueden apuntar ahora sin preguntar nada', () => {
+  const dia = (minuto: number) => medicina({ tipo: 'dias', dia: '2027-01-01', cada: 1, tomas: [{ minuto }] });
+  const [uno, dos] = [dia(480), dia(490)];
+  const las = (t: string, tomas: Parameters<typeof directas>[0], otros: Apunte[] = []) =>
+    directas(tomas, h(t), otros).map((x) => x.medicina.id);
+
+  it('las que tocan, hasta 2 horas después', () => {
+    const tomas = [toma(uno, h('08:00')), toma(dos, h('08:10')), toma(dia(700), h('11:40'), { estado: 'luego' })];
+    expect(las('08:30', tomas)).toEqual([uno.id, dos.id]);
+    expect(las('10:05', tomas)).toEqual([dos.id]);
+  });
+  it('no las que tienen aviso, moverían el plan o ya están', () => {
+    expect(las('15:05', [toma(suelta, h('15:00'))], [a(suelta, '09:00')])).toEqual([]);
+    expect(las('15:29', [toma(pautada, h('15:00'))])).toEqual([pautada.id]);
+    expect(las('15:30', [toma(pautada, h('15:00'))])).toEqual([]);
+    expect(las('08:30', [toma(uno, h('08:00'), { estado: 'tomada' })])).toEqual([]);
+  });
+  it('de una misma medicina, solo una', () =>
+    expect(las('08:30', [toma(uno, h('08:00')), toma(uno, h('08:20'))])).toEqual([uno.id]));
 });

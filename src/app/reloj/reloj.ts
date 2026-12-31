@@ -102,7 +102,16 @@ const CX = ANCHO / 2;
           }
         </g>
       }
-      <g class="centro">
+      <g
+        class="centro medio"
+        [class.pulsable]="pulsable()"
+        [attr.role]="pulsable() ? 'button' : null"
+        [attr.tabindex]="pulsable() ? 0 : null"
+        [attr.aria-label]="pulsable() ? medio().arriba + ' ' + medio().grande + ' ' + medio().abajo : null"
+        (click)="tocarCentro()"
+        (keydown.enter)="tocarCentro()"
+        (keydown.space)="$event.preventDefault(); tocarCentro()"
+      >
         <circle [attr.cx]="CX" [attr.cy]="cy()" r="52" [attr.fill]="medio().urgente ? '#0b7a4b' : '#fff'" />
         <g text-anchor="middle" [attr.fill]="medio().urgente ? '#fff' : '#2b1240'">
           <text [attr.x]="CX" [attr.y]="cy() - 14" font-size="13">{{ medio().arriba }}</text>
@@ -129,6 +138,8 @@ export class PtReloj {
   readonly toma = output<Toma[]>();
   /** Minuto del día, en cuartos de hora, al tocar la esfera. */
   readonly hueco = output<number>();
+  /** Se ha tocado el centro, y dice algo que se puede hacer. */
+  readonly centro = output<void>();
 
   protected readonly CX = CX;
   /** Hueco que deja el resto de la pantalla. */
@@ -195,6 +206,11 @@ export class PtReloj {
     );
     observador.observe(this.raiz);
     inject(DestroyRef).onDestroy(() => observador.disconnect());
+  }
+
+  protected readonly pulsable = computed(() => !['listo', 'falta'].includes(this.estado.centro().tipo));
+  protected tocarCentro(): void {
+    if (this.pulsable()) this.centro.emit();
   }
 
   protected enHueco(e: MouseEvent): void {

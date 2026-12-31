@@ -119,17 +119,7 @@ export class Estado {
         (a) => a.id === extra.id || (!!t.clave && a.medicinaId === t.medicina.id && a.clave === t.clave),
       );
       if (ya) return {};
-      const nuevo: Apunte = {
-        ...this.registro(),
-        medicinaId: t.medicina.id,
-        hora,
-        prevista: t.hora,
-        version: t.medicina.versiones.length - 1,
-        estado: 'tomada',
-        cantidad: t.cantidad,
-        ...(t.clave ? { clave: t.clave } : {}),
-        ...extra,
-      };
+      const nuevo: Apunte = { ...this.apunte(t, hora), ...extra };
       // Desde «Añadir» puede traer cambios en su pauta: se guardan a la vez que la toma, o nada
       const antes = this.medicinas().find((m) => m.id === t.medicina.id);
       if (!antes) throw new Error('La medicina ya no existe');
@@ -137,6 +127,17 @@ export class Estado {
       return { apuntes: [nuevo], ...(cambiada ? { medicinas: [t.medicina] } : {}) };
     });
     return bien && ya ? 'ya' : bien;
+  }
+
+  /** Tomadas todas a la vez, en un solo paso. Se salta las que ya no estén pendientes. */
+  apuntarVarias(tomas: Toma[], hora: number): Promise<boolean> {
+    return this.cambiar(() => {
+      const hoy = this.hoy();
+      const pendientes = tomas.filter((t) =>
+        hoy.some((x) => x.medicina.id === t.medicina.id && x.hora === t.hora && x.estado === 'toca'),
+      );
+      return { apuntes: pendientes.map((t) => this.apunte(t, hora)) };
+    });
   }
 
   corregir(a: Apunte, c: { hora?: number; nota?: string }): Promise<boolean> {
@@ -210,6 +211,19 @@ export class Estado {
 
   registro(): Registro {
     return { id: crypto.randomUUID(), cambiado: Date.now(), dispositivo: this.almacen.dispositivo };
+  }
+
+  private apunte(t: Toma, hora: number): Apunte {
+    return {
+      ...this.registro(),
+      medicinaId: t.medicina.id,
+      hora,
+      prevista: t.hora,
+      version: t.medicina.versiones.length - 1,
+      estado: 'tomada',
+      cantidad: t.cantidad,
+      ...(t.clave ? { clave: t.clave } : {}),
+    };
   }
 
   private cambiar(calcular: () => Cambios): Promise<boolean> {

@@ -58,6 +58,7 @@ function verPersona(p: Ficha): void {
   texto(p['nombre']);
   numero(p['creada']);
   entero(p['color'], 0, 99);
+  siHay(p['tono'], (x) => entero(x, 0, 359));
   entero(p['duerme'], 0, 1439);
   entero(p['despierta'], 0, 1439);
   const a = ficha(p['avatar']);
