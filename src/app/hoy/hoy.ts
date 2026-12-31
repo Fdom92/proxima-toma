@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Hoja } from '../comun/hoja';
 import { PtIcono } from '../comun/iconos';
+import { Copia } from '../historial/copia';
+import { PtHistorial } from '../historial/historial';
 import { PtLinea } from '../comun/linea';
 import { textoToma } from '../comun/textos';
 import { textoFecha, textoHora } from '../dominio/tiempo';
@@ -22,6 +24,7 @@ import { PtReloj } from '../reloj/reloj';
     PtAnadir,
     PtFicha,
     PtAvisosPendientes,
+    PtHistorial,
     PtIcono,
     PtFilaPersonas,
     PtListaPersonas,
@@ -49,8 +52,20 @@ import { PtReloj } from '../reloj/reloj';
             }
           </div>
         </div>
+        <button type="button" class="redondo" aria-label="Historial" (click)="viendoHistorial.set(true)">
+          <pt-icono cual="historial" />
+        </button>
       </div>
       <pt-avisos-pendientes />
+      @if (avisarCopia()) {
+        <section class="nota">
+          <p>Tus datos solo están en este móvil. Guarda una copia de vez en cuando.</p>
+          <div>
+            <button type="button" (click)="guardarCopia()">Guardar una copia</button>
+            <button type="button" class="discreto" (click)="estado.ajustar({ copiaAvisada: true })">Entendido</button>
+          </div>
+        </section>
+      }
       <pt-fila-personas
         (anadir)="persona.set({})"
         (ver)="viendoPersonas.set(true)"
@@ -98,6 +113,9 @@ import { PtReloj } from '../reloj/reloj';
       </div>
       <button type="button" class="principal pegado" (click)="anadiendo.set({})">Añadir medicación</button>
     </main>
+    @if (viendoHistorial()) {
+      <pt-historial (cerrar)="viendoHistorial.set(false)" (abrir)="abrir([$event])" />
+    }
     @if (grupo(); as g) {
       <pt-hoja [titulo]="tituloGrupo(g)" (cerrar)="grupo.set(null)">
         <div>
@@ -139,6 +157,11 @@ export class PtHoy {
   protected readonly estado = inject(Estado);
   protected readonly toma = signal<{ toma: Toma; hora?: number } | null>(null);
   protected readonly anadiendo = signal<{ minuto?: number; editar?: Medicina } | null>(null);
+  protected readonly viendoHistorial = signal(false);
+  private readonly copia = inject(Copia);
+  protected readonly avisarCopia = computed(
+    () => !this.estado.ajustes().copiaAvisada && this.estado.apuntes().length >= 10,
+  );
   protected readonly viendoPersonas = signal(false);
   protected readonly persona = signal<{ editar?: Persona } | null>(null);
   protected readonly grupo = signal<Toma[] | null>(null);
@@ -161,6 +184,10 @@ export class PtHoy {
     );
     return `Mañana empieza con ${que}${t.estado === 'repetible' ? ', si hace falta, desde' : ', a'} las ${textoHora(t.hora)}.`;
   });
+
+  protected async guardarCopia(): Promise<void> {
+    if (await this.copia.guardar()) void this.estado.ajustar({ copiaAvisada: true });
+  }
 
   protected abrir(tomas: Toma[]): void {
     this.grupo.set(tomas.length > 1 ? tomas : null);

@@ -790,3 +790,17 @@ pt-anillo i {
   background: #2b1240;
   color: #fff;
 }
+
+/* Historial */
+.dia h3 {
+  margin: 16px 0 0;
+}
+.ancho {
+  width: 100%;
+  margin-top: 12px;
+}
+.copia {
+  margin-top: 24px;
+  border-top: 1px solid var(--linea);
+  padding-top: 16px;
+}
