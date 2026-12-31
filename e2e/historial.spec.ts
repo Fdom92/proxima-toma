@@ -73,7 +73,7 @@ test('guardar una copia, perder los datos e importarla los recupera', async ({ p
   await page.goto('vacio');
   await page.evaluate(() => new Promise((ok) => (indexedDB.deleteDatabase('proxima-toma').onsuccess = ok)));
   await page.goto('');
-  await expect(page.getByText('Sin tomas hoy')).toBeVisible();
+  await expect(page.locator('.resumen')).toHaveText('Sin tomas hoy');
   await boton(page, 'Historial').click();
   await importar(page, copia);
   const confirmar = page.getByRole('dialog', { name: 'Importar una copia' });

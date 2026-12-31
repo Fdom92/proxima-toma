@@ -133,7 +133,7 @@ const MAX_HORAS = 6;
                 <button
                   type="button"
                   [attr.aria-pressed]="f().horas === h"
-                  [attr.aria-label]="'Cada ' + h + ' horas'"
+                  [attr.aria-label]="'Cada ' + h + ' h'"
                   (click)="poner({ horas: h })"
                 >
                   {{ h }} h

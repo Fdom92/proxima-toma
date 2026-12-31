@@ -17,13 +17,9 @@ import { visibles } from './visibles';
         </button>
       }
       @for (p of fila().mostradas; track p.id) {
-        <button
-          type="button"
-          [attr.aria-pressed]="varias() ? estado.persona()?.id === p.id : null"
-          [attr.aria-label]="p.nombre + ', ' + texto(p)"
-          (click)="tocar(p)"
-        >
-          <pt-anillo [persona]="p" /><span>{{ p.nombre }}</span>
+        <button type="button" [attr.aria-pressed]="varias() ? estado.persona()?.id === p.id : null" (click)="tocar(p)">
+          <pt-anillo [persona]="p" /><span>{{ p.nombre }}</span
+          ><small class="oculto">, {{ texto(p) }}</small>
         </button>
       }
       @if (fila().resto; as n) {

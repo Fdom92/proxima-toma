@@ -3,6 +3,7 @@ import { Hoja } from '../comun/hoja';
 import { PtIcono } from '../comun/iconos';
 import { Copia } from '../historial/copia';
 import { PtHistorial } from '../historial/historial';
+import { Instalacion, PtInstalar, PtNotasApp } from '../instalar/instalar';
 import { PtLinea } from '../comun/linea';
 import { textoToma } from '../comun/textos';
 import { textoFecha, textoHora } from '../dominio/tiempo';
@@ -25,6 +26,8 @@ import { PtReloj } from '../reloj/reloj';
     PtFicha,
     PtAvisosPendientes,
     PtHistorial,
+    PtInstalar,
+    PtNotasApp,
     PtIcono,
     PtFilaPersonas,
     PtListaPersonas,
@@ -56,6 +59,7 @@ import { PtReloj } from '../reloj/reloj';
           <pt-icono cual="historial" />
         </button>
       </div>
+      <pt-notas-app />
       <pt-avisos-pendientes />
       @if (avisarCopia()) {
         <section class="nota">
@@ -113,6 +117,9 @@ import { PtReloj } from '../reloj/reloj';
       </div>
       <button type="button" class="principal pegado" (click)="anadiendo.set({})">Añadir medicación</button>
     </main>
+    @if (instalacion.ayuda()) {
+      <pt-instalar (cerrar)="instalacion.ayuda.set(false)" />
+    }
     @if (viendoHistorial()) {
       <pt-historial (cerrar)="viendoHistorial.set(false)" (abrir)="abrir([$event])" />
     }
@@ -157,6 +164,7 @@ export class PtHoy {
   protected readonly estado = inject(Estado);
   protected readonly toma = signal<{ toma: Toma; hora?: number } | null>(null);
   protected readonly anadiendo = signal<{ minuto?: number; editar?: Medicina } | null>(null);
+  protected readonly instalacion = inject(Instalacion);
   protected readonly viendoHistorial = signal(false);
   private readonly copia = inject(Copia);
   protected readonly avisarCopia = computed(

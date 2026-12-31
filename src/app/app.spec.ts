@@ -1,7 +1,10 @@
+import { provideServiceWorker } from '@angular/service-worker';
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { Almacen } from './datos/almacen';
+
+beforeEach(() => TestBed.configureTestingModule({ providers: [provideServiceWorker('', { enabled: false })] }));
 
 it('si no se pueden leer los datos lo explica y deja reintentar', async () => {
   const abrir = vi.spyOn(TestBed.inject(Almacen), 'abrir').mockRejectedValue(new Error('privado'));

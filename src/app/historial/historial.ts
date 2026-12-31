@@ -8,6 +8,7 @@ import { leer } from '../datos/copia';
 import { inicioDia, sumarDias, textoFecha } from '../dominio/tiempo';
 import { Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
+import { Instalacion } from '../instalar/instalar';
 import { Copia } from './copia';
 
 const DIAS = 14;
@@ -51,6 +52,11 @@ const DIAS = 14;
         @if (error()) {
           <p class="aviso" role="alert">{{ error() }}</p>
         }
+        @if (!instalacion.instalada()) {
+          <button type="button" class="discreto" (click)="cerrar.emit(); instalacion.ayuda.set(true)">
+            Cómo instalar la app
+          </button>
+        }
       </section>
     </pt-hoja>
     @if (leida(); as c) {
@@ -67,6 +73,7 @@ const DIAS = 14;
 })
 export class PtHistorial {
   protected readonly estado = inject(Estado);
+  protected readonly instalacion = inject(Instalacion);
   private readonly copia = inject(Copia);
   private readonly mensaje = inject(Mensaje);
   readonly cerrar = output<void>();

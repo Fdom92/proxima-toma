@@ -1,0 +1,30 @@
+{
+  "id": "/proxima-toma/",
+  "name": "Próxima toma",
+  "short_name": "Próxima toma",
+  "description": "Las tomas de medicación de casa, en un reloj. Sin cuentas y sin conexión.",
+  "lang": "es",
+  "display": "standalone",
+  "start_url": "/proxima-toma/",
+  "scope": "/proxima-toma/",
+  "background_color": "#ff9bab",
+  "theme_color": "#ff9bab",
+  "icons": [
+    {
+      "src": "/proxima-toma/iconos/192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/proxima-toma/iconos/512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/proxima-toma/iconos/adaptable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

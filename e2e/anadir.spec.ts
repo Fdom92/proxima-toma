@@ -193,7 +193,7 @@ test('editar la pauta no cambia lo apuntado ni la toma pendiente', async ({ page
   // Cambiar el intervalo mueve solo las siguientes
   await pin(page, /^Antibiótico de Yo, 15:00/).click();
   await boton(page, 'Editar pauta').click();
-  await boton(page, 'Cada 6 horas').click();
+  await boton(page, 'Cada 6 h').click();
   await boton(page, 'Guardar').click();
   await expect(pin(page, 'Antibiótico de Yo, 07:00, Tomada')).toHaveCount(1);
   await expect(pin(page, /Antibiótico de Yo, 21:00, Pendiente/)).toHaveCount(1);

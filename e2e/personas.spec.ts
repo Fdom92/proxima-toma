@@ -121,7 +121,7 @@ test('renombrar conserva sus tomas; quitar se lleva las suyas y se deshace', asy
 
 test('con una sola persona no hay «Todos» y tocarla la edita, sin poder quitarla', async ({ page }) => {
   await sembrar(page, { personas: [persona('yo', 'Yo', 0)] });
-  await expect(fila(page).locator('button')).toHaveText([/^\s*Y\s*Yo$/, /Añadir$/]);
+  await expect(fila(page).locator('button')).toHaveText([/^\s*Y\s*Yo\s*,/, /Añadir$/]);
   await enFila(page, 'Yo').click();
   await expect(page.getByRole('dialog')).toContainText('Editar a Yo');
   await expect(page.getByText('Quitar persona')).toHaveCount(0);
