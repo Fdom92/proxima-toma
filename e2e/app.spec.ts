@@ -85,12 +85,18 @@ test('una copia recupera los datos perdidos y un archivo malo no cambia nada', a
 test('apunta la temperatura, la corrige y no cambia las tomas', async ({ page }) => {
   await entrar(page);
   await page.getByRole('button', { name: /^Temperatura/ }).click();
+  const seccion = page.locator('#temperatura');
+  await expect(seccion.getByRole('button')).toHaveText(['Añadir medición']);
+  await boton(page, 'Añadir medición').click();
   const hoja = page.getByRole('dialog', { name: 'Temperatura', exact: true });
   await hoja.getByLabel('Grados').fill('385');
   await boton(page, 'Apuntar temperatura').click();
   await expect(hoja.getByRole('alert')).toContainText('entre 30 y 45');
   await hoja.getByLabel('Grados').fill('38,5');
   await boton(page, 'Apuntar temperatura').click();
+  await expect(hoja).toHaveCount(0);
+  await expect(seccion.getByRole('img', { name: /38,5 °C/ })).toBeVisible();
+  await boton(page, 'Ver y corregir las apuntadas').click();
   await hoja.getByRole('button', { name: /38,5 °C/ }).click();
   const corregir = page.getByRole('dialog', { name: 'Corregir temperatura' });
   await corregir.getByLabel('Grados').fill('37.9');
@@ -112,10 +118,11 @@ test('viendo a todos, hay que elegir de quién es la temperatura', async ({ page
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: /^Todos/ }).click();
   await page.getByRole('button', { name: /^Temperatura/ }).click();
+  await boton(page, 'Añadir medición').click();
   await page.getByLabel('Grados').fill('38,5');
   await boton(page, 'Apuntar temperatura').click();
   await expect(page.getByRole('alert')).toContainText('Elige de quién es.');
-  await page.getByLabel('De quién').selectOption('Lucía');
+  await page.getByRole('dialog').getByLabel('De quién').selectOption('Lucía');
   await boton(page, 'Apuntar temperatura').click();
   await expect(page.getByText('Temperatura de Lucía: 38,5 °C').last()).toBeVisible();
 });
@@ -305,4 +312,34 @@ test('al abrir el registro se ve la lista, y el botón no tapa la última toma',
   const fin = async (x: typeof lineas) => (await x.boundingBox())!;
   const ultima = await fin(lineas.last());
   expect(ultima.y + ultima.height).toBeLessThanOrEqual((await fin(page.locator('.pegado'))).y);
+});
+
+test('registro y temperatura se abren igual, de una en una, y la hora no se parte con letra grande', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2027-01-10T09:10:00+01:00') });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await entrar(page);
+  await elegir(page, 'Budesonida');
+  await boton(page, 'Cada X horas').click();
+  await boton(page, 'Empiezo ahora').click();
+  await boton(page, 'Guardar').click();
+  await expect(page.locator('pt-anadir')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const registro = page.getByRole('button', { name: /^Registro/ });
+  const temperatura = page.getByRole('button', { name: /^Temperatura/ });
+  await temperatura.click();
+  await expect(page.locator('#temperatura')).toBeVisible();
+  await registro.click();
+  await expect(registro).toHaveAttribute('aria-expanded', 'true');
+  await expect(temperatura).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#temperatura')).toBeHidden();
+  // Como si el móvil tuviera la letra más grande
+  await page.addStyleTag({ content: '.hora { font-size: 20px }' });
+  await expect(boton(page, 'Apuntar: Budesonida')).toBeVisible();
+  const altos = await page.locator('.registro .hora').evaluateAll((x) => x.map((e) => e.clientHeight));
+  expect(new Set(altos).size).toBe(1);
+  await registro.click();
+  await expect(page.locator('#registro')).toBeHidden();
 });

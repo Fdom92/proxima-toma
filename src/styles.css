@@ -312,13 +312,42 @@ pt-reloj .esfera,
   background: #ffd447;
   color: #2b1240;
 }
-[aria-controls='registro'] {
+[aria-controls] {
   scroll-margin-top: calc(10px + env(safe-area-inset-top));
 }
 .accesos {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+/* La abierta es una pestaña unida a su contenido; la otra queda suelta */
+.accesos [aria-expanded='true'] {
+  border-radius: 12px 12px 0 0;
+}
+.accesos:has([aria-expanded='true']) [aria-expanded='false'] {
+  margin-bottom: 8px;
+}
+.seccion {
+  background: var(--suave);
+  border-radius: 12px;
+  padding: 4px 6px;
+}
+#registro {
+  border-top-left-radius: 0;
+}
+#temperatura {
+  border-top-right-radius: 0;
+  padding: 10px;
+}
+.registro pt-linea:first-child {
+  border-top: 0;
+}
+.seccion .medir {
+  background: var(--accion);
+  color: var(--accion-tinta);
+}
+.seccion .tres button:not([aria-pressed='true']) {
+  background: var(--tarjeta);
 }
 .plegar b,
 .plegar small,
@@ -341,7 +370,8 @@ pt-reloj .esfera,
 }
 .linea {
   display: grid;
-  grid-template-columns: 52px 12px 1fr auto;
+  /* La hora no se parte aunque el móvil use letra grande */
+  grid-template-columns: minmax(52px, max-content) 12px 1fr auto;
   gap: 10px;
   align-items: center;
   width: 100%;
@@ -367,18 +397,13 @@ pt-linea .linea {
 /* Ocupa al menos la palabra más larga: si no cabe, baja el botón antes que partir el nombre */
 pt-linea .con-boton {
   flex: 1 1 min-content;
-  grid-template-columns: 46px 8px minmax(min-content, 1fr);
-  gap: 8px;
+  grid-template-columns: minmax(52px, max-content) 12px minmax(min-content, 1fr);
   max-width: 100%;
-  padding: 9px 0;
 }
-.linea.con-boton i {
-  width: 8px;
-}
-.linea.con-boton span {
+.linea.con-boton span:not(.hora) {
   overflow-wrap: break-word;
   /* Lo que queda en la fila más estrecha, sin el botón: una palabra aún más larga sí se parte */
-  max-width: calc(100vw - 142px);
+  max-width: calc(100vw - 158px);
 }
 .rapida {
   flex: none;
@@ -402,6 +427,9 @@ pt-linea .con-boton {
 }
 .linea span {
   overflow-wrap: anywhere;
+}
+.linea .hora {
+  white-space: nowrap;
 }
 .estado {
   font-weight: 700;
