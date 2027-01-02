@@ -25,7 +25,7 @@ export const TEXTO_ESTADO = {
           <small>{{ dia() }}</small>
         }
       </span>
-      <i [class.hecha]="toma().apunte" [style.color]="color()"></i>
+      <i [class.tomada]="toma().estado === 'tomada'" [class.no]="toma().estado === 'no'" [style.color]="color()"></i>
       <span
         ><b>{{ toma().medicina.nombre }}</b
         ><small>{{ detalle() }}</small></span

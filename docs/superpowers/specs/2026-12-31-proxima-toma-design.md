@@ -65,7 +65,7 @@ Con el uso normal, Hoy cabe entera desde 360 × 640, sin desplazarse: el reloj o
 
 ### Pines
 - Llevan nombre de la medicina, hora y persona. El color es siempre el de la persona.
-- Relleno, pendiente; hueco y con ✓ o ✕, ya apuntada. En las listas, la barra de color sigue la misma regla. El amarillo avisa de lo que toca o falta por apuntar; el verde queda para lo tomado y los botones de apuntar.
+- Hueco, pendiente; relleno y con ✓, tomada; gris y con ✕, no tomada. En las listas, la barra de color sigue la misma regla. El amarillo avisa de lo que toca o falta por apuntar; el verde queda para lo tomado y los botones de apuntar.
 - Estado sin depender del color: ✓ tomada, ✕ no tomada, borde amarillo si toca ahora, «desde 17:38» si es repetible.
 - Las tomas a menos de 30 minutos de la primera del grupo comparten cuadro, con una franja por toma. Se ven hasta 3 líneas; si hay más de 3, dos y «N más». Al tocarlo, lista con detalle.
 - Los cuadros no se solapan: se separan por el borde, pero la punta sigue en su hora.

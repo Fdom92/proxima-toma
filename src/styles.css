@@ -388,11 +388,14 @@ pt-linea .con-boton {
   height: 36px;
   border-radius: 6px;
   border: 2.5px solid currentColor;
+  background: #fff;
+}
+/* Igual que en el reloj: hueco, pendiente; relleno, tomada; gris, no tomada */
+.linea i.tomada {
   background: currentColor;
 }
-/* Igual que en el reloj: relleno, pendiente; hueco, ya apuntada */
-.linea i.hecha {
-  background: none;
+.linea i.no {
+  background: #6b6475;
 }
 .linea span {
   overflow-wrap: anywhere;

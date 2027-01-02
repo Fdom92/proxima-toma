@@ -55,9 +55,9 @@ const CX = ANCHO / 2;
             [attr.cx]="p.x"
             [attr.cy]="p.y"
             r="4.5"
-            [attr.fill]="p.hecha ? '#fff' : p.color"
-            [attr.stroke]="p.hecha ? p.color : '#fff'"
-            [attr.stroke-width]="p.hecha ? 2.5 : 1.5"
+            [attr.fill]="p.fondo ?? '#fff'"
+            [attr.stroke]="p.fondo ? '#fff' : p.color"
+            [attr.stroke-width]="p.fondo ? 1.5 : 2.5"
           />
         }
       }
@@ -72,6 +72,16 @@ const CX = ANCHO / 2;
           (keydown.enter)="toma.emit(g.tomas)"
           (keydown.space)="$event.preventDefault(); toma.emit(g.tomas)"
         >
+          @if (g.toca) {
+            <rect
+              [attr.x]="-g.ancho / 2 - 4"
+              [attr.y]="-g.alto / 2 - 4"
+              [attr.width]="g.ancho + 8"
+              [attr.height]="g.alto + 8"
+              rx="15"
+              fill="#ffd447"
+            />
+          }
           <rect
             class="caja"
             [attr.x]="-g.ancho / 2"
@@ -79,9 +89,9 @@ const CX = ANCHO / 2;
             [attr.width]="g.ancho"
             [attr.height]="g.alto"
             rx="11"
-            [style.fill]="g.uno ? (g.uno.hecha ? 'var(--tarjeta)' : g.uno.color) : '#fff'"
-            [attr.stroke]="g.toca ? '#ffd447' : g.uno ? (g.uno.hecha ? g.uno.color : '#fff') : '#2b1240'"
-            [attr.stroke-width]="g.toca ? 4 : g.uno && !g.uno.hecha ? 1.5 : 2"
+            [style.fill]="g.uno ? (g.uno.fondo ?? '#fff') : '#fff'"
+            [attr.stroke]="g.uno ? g.uno.color : '#2b1240'"
+            stroke-width="2"
           />
           @if (g.uno; as u) {
             <text
@@ -89,11 +99,11 @@ const CX = ANCHO / 2;
               text-anchor="middle"
               font-size="13.5"
               font-weight="700"
-              [style.fill]="u.hecha ? 'var(--tinta)' : '#fff'"
+              [style.fill]="u.fondo ? '#fff' : '#2b1240'"
             >
               {{ u.nombre }}
             </text>
-            <text y="13" text-anchor="middle" font-size="13" [style.fill]="u.hecha ? 'var(--tinta)' : '#fff'">
+            <text y="13" text-anchor="middle" font-size="13" [style.fill]="u.fondo ? '#fff' : '#2b1240'">
               {{ u.pie }}
             </text>
           } @else {
@@ -104,8 +114,8 @@ const CX = ANCHO / 2;
                 [attr.width]="g.ancho - 6"
                 height="22"
                 rx="7"
-                [attr.fill]="f.marcada ? '#fff' : f.color"
-                [attr.stroke]="f.marcada ? f.color : null"
+                [attr.fill]="f.fondo ?? '#fff'"
+                [attr.stroke]="f.color"
                 stroke-width="1.5"
               />
               <text
@@ -113,7 +123,7 @@ const CX = ANCHO / 2;
                 [attr.y]="-g.alto / 2 + 19 + $index * 23"
                 [attr.font-size]="f.marcada ? 11.8 : 12.5"
                 font-weight="700"
-                [attr.fill]="f.marcada ? '#2b1240' : '#fff'"
+                [attr.fill]="f.fondo ? '#fff' : '#2b1240'"
               >
                 {{ f.texto }}
               </text>
@@ -195,13 +205,13 @@ export class PtReloj {
       puntas: g.tomas.map((t) => ({
         ...punto(minutoDe(t.hora), RADIO - 4, CX, this.cy()),
         color: this.color(t),
-        hecha: !!t.apunte,
+        fondo: this.fondo(t),
       })),
       uno:
         g.tomas.length === 1
           ? {
               color: this.color(g.tomas[0]),
-              hecha: !!g.tomas[0].apunte,
+              fondo: this.fondo(g.tomas[0]),
               nombre: cortar(g.tomas[0].medicina.nombre, 13),
               pie: this.pie(g.tomas[0]),
             }
@@ -258,6 +268,10 @@ export class PtReloj {
   private color(t: Toma): string {
     return colorDe(this.quien(t));
   }
+  /** Relleno del color de la persona si se tomó, gris si no se tomó y nada si está pendiente. */
+  private fondo(t: Toma): string | null {
+    return t.estado === 'tomada' ? this.color(t) : t.estado === 'no' ? '#6b6475' : null;
+  }
   private marca(t: Toma): string {
     return t.estado === 'tomada' ? '✓ ' : t.estado === 'no' ? '✕ ' : '';
   }
@@ -270,11 +284,20 @@ export class PtReloj {
     const de = this.varias() ? ` de ${this.quien(t)?.nombre}` : '';
     return `${t.medicina.nombre}${de}, ${textoHora(t.hora)}, ${TEXTO_ESTADO[t.estado]}`;
   }
-  private franjas(tomas: Toma[], visibles: number): { color: string; texto: string; marcada: boolean }[] {
+  private franjas(
+    tomas: Toma[],
+    visibles: number,
+  ): { color: string; fondo: string | null; texto: string; marcada: boolean }[] {
     return tomas.slice(0, visibles).map((t, k) => {
-      if (tomas.length > 3 && k === 2) return { color: '#2b1240', texto: `${tomas.length - 2} más`, marcada: false };
+      if (tomas.length > 3 && k === 2)
+        return { color: '#2b1240', fondo: null, texto: `${tomas.length - 2} más`, marcada: false };
       const marca = this.marca(t);
-      return { color: this.color(t), texto: marca + cortar(t.medicina.nombre, marca ? 11 : 12), marcada: !!marca };
+      return {
+        color: this.color(t),
+        fondo: this.fondo(t),
+        texto: marca + cortar(t.medicina.nombre, marca ? 11 : 12),
+        marcada: !!marca,
+      };
     });
   }
 }
