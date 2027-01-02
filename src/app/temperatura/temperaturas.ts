@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { mayuscula } from '../comun/colores';
 import { Hoja } from '../comun/hoja';
 import { textoGrados } from '../dominio/temperatura';
@@ -9,52 +10,66 @@ import { PtGrafica } from './grafica';
 import { PtMedicion } from './medicion';
 
 /** Pocas al abrir, para no tener que desplazarse; las demás, con «Ver más». */
-const CUANTAS = 5;
+const CUANTAS = 8;
 const MAS = 30;
 
-/** Registro de temperatura de una persona: apuntar, ver la evolución y corregir. */
+/** Sección de temperatura de una persona: su gráfica, apuntar otra y corregir las que hay. */
 @Component({
   selector: 'pt-temperaturas',
-  imports: [Hoja, PtGrafica, PtMedicion],
+  imports: [Hoja, NgTemplateOutlet, PtGrafica, PtMedicion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <pt-hoja [titulo]="titulo()" [fija]="true" (cerrar)="cerrar.emit()">
-      <div class="cuerpo">
-        @if (estado.personas().length > 1 && !estado.persona()) {
-          <label
-            >De quién<select (change)="elegir($event)">
-              <option value="" disabled [selected]="!persona()">Elegir</option>
-              @for (p of estado.personas(); track p.id) {
-                <option [value]="p.id" [selected]="p.id === persona()?.id">{{ p.nombre }}</option>
+    <ng-template #deQuien>
+      @if (estado.personas().length > 1 && !estado.persona()) {
+        <label
+          >De quién<select (change)="elegir($event)">
+            <option value="" disabled [selected]="!persona()">Elegir</option>
+            @for (p of estado.personas(); track p.id) {
+              <option [value]="p.id" [selected]="p.id === persona()?.id">{{ p.nombre }}</option>
+            }
+          </select></label
+        >
+      }
+    </ng-template>
+    <div class="cuerpo">
+      <ng-container [ngTemplateOutlet]="deQuien" />
+      @if (suyas().length) {
+        <pt-grafica [mediciones]="suyas()" />
+      }
+      <button type="button" class="medir" (click)="anadiendo.set(true)">Añadir medición</button>
+      @if (suyas().length) {
+        <button type="button" class="discreto" (click)="viendo.set(true)">Ver y corregir las apuntadas</button>
+      }
+    </div>
+    @if (anadiendo()) {
+      <pt-hoja [titulo]="titulo()" [fija]="true" (cerrar)="anadiendo.set(false)">
+        <div class="cuerpo">
+          <ng-container [ngTemplateOutlet]="deQuien" />
+          <pt-medicion [persona]="persona()" (hecho)="anadiendo.set(false)" />
+        </div>
+      </pt-hoja>
+    }
+    @if (viendo() && suyas().length) {
+      <pt-hoja [titulo]="titulo()" (cerrar)="cerrarLista()">
+        <div>
+          @for (d of porDias(); track d.dia) {
+            <section class="dia">
+              <h3>{{ d.titulo }}</h3>
+              @for (t of d.mediciones; track t.id) {
+                <button type="button" class="linea temperatura" (click)="corrigiendo.set(t)">
+                  <b>{{ hora(t.hora) }}</b>
+                  <span>{{ t.nota }}</span>
+                  <b>{{ grados(t.grados) }}</b>
+                </button>
               }
-            </select></label
-          >
-        }
-        <pt-medicion [persona]="persona()" />
-        @if (suyas().length) {
-          <pt-grafica [mediciones]="suyas()" />
-          <div>
-            @for (d of porDias(); track d.dia) {
-              <section class="dia">
-                <h3>{{ d.titulo }}</h3>
-                @for (t of d.mediciones; track t.id) {
-                  <button type="button" class="linea temperatura" (click)="corrigiendo.set(t)">
-                    <b>{{ hora(t.hora) }}</b>
-                    <span>{{ t.nota }}</span>
-                    <b>{{ grados(t.grados) }}</b>
-                  </button>
-                }
-              </section>
-            }
-            @if (suyas().length > cuantas()) {
-              <button type="button" class="ancho" (click)="cuantas.set(cuantas() + ${MAS})">Ver más</button>
-            }
-          </div>
-        } @else if (persona()) {
-          <p>Aún no hay temperaturas apuntadas.</p>
-        }
-      </div>
-    </pt-hoja>
+            </section>
+          }
+          @if (suyas().length > cuantas()) {
+            <button type="button" class="ancho" (click)="cuantas.set(cuantas() + ${MAS})">Ver más</button>
+          }
+        </div>
+      </pt-hoja>
+    }
     @if (corrigiendo(); as t) {
       <pt-hoja titulo="Corregir temperatura" [fija]="true" (cerrar)="corrigiendo.set(null)">
         <pt-medicion [persona]="persona()" [medicion]="t" (hecho)="corrigiendo.set(null)" />
@@ -64,7 +79,8 @@ const MAS = 30;
 })
 export class PtTemperaturas {
   protected readonly estado = inject(Estado);
-  readonly cerrar = output<void>();
+  protected readonly anadiendo = signal(false);
+  protected readonly viendo = signal(false);
   protected readonly corrigiendo = signal<Temperatura | null>(null);
   protected readonly cuantas = signal(CUANTAS);
   private readonly elegida = signal('');
@@ -76,7 +92,7 @@ export class PtTemperaturas {
     );
   });
   protected readonly titulo = computed(() => {
-    const p = this.estado.personas().length > 1 ? this.estado.persona() : null;
+    const p = this.estado.personas().length > 1 ? this.persona() : null;
     return p ? `Temperatura de ${p.nombre}` : 'Temperatura';
   });
   protected readonly suyas = computed(() =>
@@ -96,6 +112,11 @@ export class PtTemperaturas {
   });
   protected readonly hora = textoHora;
   protected readonly grados = textoGrados;
+
+  protected cerrarLista(): void {
+    this.viendo.set(false);
+    this.cuantas.set(CUANTAS);
+  }
 
   protected elegir(e: Event): void {
     this.elegida.set((e.target as HTMLSelectElement).value);

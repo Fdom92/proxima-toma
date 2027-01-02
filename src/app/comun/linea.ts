@@ -19,7 +19,7 @@ export const TEXTO_ESTADO = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" class="linea" [class.con-boton]="conBoton()" (click)="abrir.emit(toma())">
-      <span
+      <span class="hora"
         ><b>{{ hora() }}</b>
         @if (conDia()) {
           <small>{{ dia() }}</small>

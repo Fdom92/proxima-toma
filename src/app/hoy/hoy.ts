@@ -112,36 +112,44 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
           class="plegar"
           [attr.aria-expanded]="abierto()"
           aria-controls="registro"
-          (click)="plegarRegistro($event)"
+          (click)="plegar('registro', $event)"
         >
           <span
             ><b>Registro</b><small>{{ quedan() }}</small></span
           >
           <pt-icono cual="abajo" [tam]="18" />
         </button>
-        <button type="button" class="plegar" (click)="viendoTemperaturas.set(true)">
+        <button
+          type="button"
+          class="plegar"
+          [attr.aria-expanded]="abiertaTemperatura()"
+          aria-controls="temperatura"
+          (click)="plegar('temperatura', $event)"
+        >
           <span
             ><b>Temperatura</b><small>{{ temperatura() }}</small></span
           >
-          <pt-icono cual="derecha" [tam]="18" />
+          <pt-icono cual="abajo" [tam]="18" />
         </button>
       </div>
-      <div id="registro" class="registro" [hidden]="!abierto()">
+      <div id="registro" class="seccion registro" [hidden]="!abierto()">
         @for (t of estado.hoy(); track t.medicina.id + (t.apunte?.id ?? t.hora)) {
           <pt-linea [toma]="t" [rapida]="true" (abrir)="abrir([$event])" (tomada)="tomada($event)" />
         } @empty {
           <p>Aún no hay tomas hoy.</p>
         }
       </div>
-      <div class="pegado" [class.sobre-lista]="abierto()">
+      <div id="temperatura" class="seccion" [hidden]="!abiertaTemperatura()">
+        @if (abiertaTemperatura()) {
+          <pt-temperaturas />
+        }
+      </div>
+      <div class="pegado" [class.sobre-lista]="abierto() || abiertaTemperatura()">
         <button type="button" class="principal" (click)="anadiendo.set({})">Añadir medicación</button>
       </div>
     </main>
     @if (instalacion.ayuda()) {
       <pt-instalar (cerrar)="instalacion.ayuda.set(false)" />
-    }
-    @if (viendoTemperaturas()) {
-      <pt-temperaturas (cerrar)="viendoTemperaturas.set(false)" />
     }
     @if (viendoHistorial()) {
       <pt-historial (cerrar)="viendoHistorial.set(false)" (abrir)="abrir([$event])" />
@@ -199,7 +207,6 @@ export class PtHoy {
   protected readonly anadiendo = signal<{ minuto?: number; editar?: Medicina } | null>(null);
   protected readonly instalacion = inject(Instalacion);
   protected readonly viendoHistorial = signal(false);
-  protected readonly viendoTemperaturas = signal(false);
   protected readonly copia = inject(Copia);
   protected readonly avisarCopia = computed(() => tocaCopia(this.estado.todo(), this.estado.ahora()));
   protected readonly textoCopia = computed(() => {
@@ -218,6 +225,7 @@ export class PtHoy {
   protected readonly fecha = computed(() => textoFecha(this.estado.ahora()).replace(',', ''));
   protected readonly cuenta = computed(() => resumen(this.estado.hoy()));
   protected readonly abierto = computed(() => this.estado.ajustes().registroAbierto);
+  protected readonly abiertaTemperatura = computed(() => this.estado.ajustes().temperaturaAbierta);
   protected readonly quedan = computed(() => {
     const { pendientes } = this.cuenta();
     if (!this.estado.hoy().length) return 'Sin tomas';
@@ -250,11 +258,14 @@ export class PtHoy {
     return `Mañana: ${que}${t.estado === 'repetible' ? ', si hace falta, desde' : ', a'} las ${textoHora(t.hora)}.`;
   });
 
-  /** Al abrirlo sube hasta él: debajo del reloj casi no se vería. */
-  protected plegarRegistro(e: Event): void {
+  /** Abre una sección y cierra la otra. Sube hasta ella: debajo del reloj casi no se vería. */
+  protected plegar(cual: 'registro' | 'temperatura', e: Event): void {
     const boton = e.currentTarget as HTMLElement;
-    const abrir = !this.abierto();
-    void this.estado.ajustar({ registroAbierto: abrir });
+    const abrir = !(cual === 'registro' ? this.abierto() : this.abiertaTemperatura());
+    void this.estado.ajustar({
+      registroAbierto: abrir && cual === 'registro',
+      temperaturaAbierta: abrir && cual === 'temperatura',
+    });
     if (!abrir) return;
     const suave = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     afterNextRender(() => boton.scrollIntoView({ block: 'start', behavior: suave ? 'smooth' : 'auto' }), {

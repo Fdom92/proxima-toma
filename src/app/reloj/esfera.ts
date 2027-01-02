@@ -27,6 +27,10 @@ import { punto, sector } from './geometria';
           font-size="14"
           font-weight="500"
           [style.fill]="fuera() ? 'var(--tinta)' : h.color"
+          [style.stroke]="fuera() ? 'none' : h.fondo"
+          stroke-width="4"
+          stroke-linejoin="round"
+          paint-order="stroke"
         >
           {{ h.h }}
         </svg:text>
@@ -53,13 +57,16 @@ export class PtEsfera {
   );
   protected readonly horas = computed(() =>
     Array.from({ length: 24 }, (_, h) => {
+      const noche = enSueno(h * 60, this.duerme(), this.despierta());
       const p = (r: number) => punto(h * 60, r, this.cx(), this.cy());
       return {
         h,
         a: p(this.radio() - 3),
         b: p(this.radio() - (h % 3 ? 7 : 10)),
         n: p(this.radioNumeros()),
-        color: enSueno(h * 60, this.duerme(), this.despierta()) ? '#fff' : '#2b1240',
+        color: noche ? '#fff' : '#2b1240',
+        /** Reborde del número: solo se nota si cae entre el día y la noche, y es lo que deja leerlo. */
+        fondo: noche ? this.oscuro() : this.dia(),
       };
     }),
   );

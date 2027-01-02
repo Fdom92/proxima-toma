@@ -57,7 +57,7 @@ De arriba abajo:
    Con una persona elegida, el reloj se tiñe de su color, claro para el día y oscuro para la noche. Con «Todos», o si solo hay una persona, usa el azul genérico.
 4. **Línea de mañana:** con qué toma empieza el día siguiente **(P)**.
 5. **Pendientes de otros días:** aviso amarillo encima del reloj, solo si hay. Con una, dice cuál y abre su ficha; con varias, abre la lista, donde cada una lleva su día («ayer», «lun 4»).
-6. **Registro de hoy:** plegable. Empieza plegado y dice cuántas quedan; recuerda cómo se dejó **(P)**. Al abrirlo, la pantalla sube hasta él.
+6. **Registro de hoy y Temperatura:** dos secciones plegables, como pestañas; abrir una cierra la otra. El registro dice cuántas quedan. Empiezan plegadas y recuerdan cómo se dejaron **(P)**. Al abrir una, la pantalla sube hasta ella.
 7. **Añadir medicación:** único botón principal, siempre a la vista.
 
 ### Tamaño
