@@ -265,8 +265,31 @@ test('una toma de anoche sin apuntar dice que es de ayer', async ({ page }) => {
   const linea = page.locator('.antes .linea');
   await expect(linea).toContainText('ayer');
   await linea.click();
-  await boton(page, 'Fue a otra hora').click();
-  await boton(page, 'Apuntar ayer a las 21:15').click();
+  const hoja = page.getByRole('dialog');
+  await expect(hoja).toContainText('¿Se tomó ayer a las 21:15?');
+  await expect(boton(page, 'Tomada ahora')).toHaveCount(0);
+  await boton(page, 'Se tomó a otra hora').click();
+  await expect(boton(page, 'Tomada ahora')).toBeVisible();
+  await boton(page, 'Sí, a su hora').click();
   await expect(page.getByText('Amoxicilina: tomada ayer a las 21:15').last()).toBeVisible();
   await expect(page.locator('.antes')).toHaveCount(0);
+});
+
+test('en «cada 12 horas», decir que la de ayer no se tomó deja a la vista la de hoy', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-10T20:00:00+01:00') });
+  await entrar(page);
+  await elegir(page, 'Amoxicilina');
+  await boton(page, 'Cada X horas').click();
+  await page.getByLabel('Otro intervalo en horas').fill('12');
+  await boton(page, 'Empiezo ahora').click();
+  await boton(page, 'Guardar').click();
+  await expect(page.locator('pt-anadir')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.clock.fastForward('13:00:00');
+  await page.locator('.antes .linea').click();
+  await expect(page.getByRole('dialog')).toContainText('¿Se tomó ayer a las 20:00?');
+  await boton(page, 'No se tomó').click();
+  await expect(page.locator('.antes')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Amoxicilina, 08:00, Toca ahora' })).toBeVisible();
 });

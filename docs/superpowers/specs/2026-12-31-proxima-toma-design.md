@@ -81,6 +81,7 @@ Si anuncia algo pendiente, tocarlo abre esa toma o la lista. Si no, no hace nada
 
 ## Ficha emergente de una toma
 - **Pendiente:** «Tomada ahora», «Fue a otra hora», «No se tomó» y «Dejar de tomar esta medicina». Muestra cuándo fue la última. Las repetibles no tienen «No se tomó».
+- **Pendiente de un día anterior:** pregunta «¿Se tomó ayer a las 21:15?», con «Sí, a su hora», «Se tomó a otra hora» (que incluye «Tomada ahora») y «No se tomó». Así no se confunde con la de hoy.
 - **Apuntada:** corregir la hora, nota («vomitó»), borrar.
 - **Avisos antes de apuntar:** si hay otra toma, anterior o posterior, a menos tiempo del intervalo (también en el mismo minuto), si es más de 1 hora antes de una toma por días, o si se supera el máximo en cualquier tramo de 24 h que incluya la toma. Se puede apuntar igualmente: el registro debe reflejar lo ocurrido.
 - **Toma desplazada 30 minutos o más en «cada X horas»:** pregunta si contar X horas desde la toma real o mantener el plan, con la hora resultante de cada opción.

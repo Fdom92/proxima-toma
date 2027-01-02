@@ -95,19 +95,31 @@ export const aMinuto = (hhmm: string): number => {
           <button type="button" (click)="borrar()">Borrar este apunte</button>
         } @else {
           <p>
-            <b
-              >{{ toma().estado === 'repetible' ? 'Se puede repetir desde' : 'Prevista' }} {{ cuando(toma().hora) }}.</b
-            >
+            @if (deAntes()) {
+              <b>¿Se tomó {{ cuando(toma().hora) }}?</b>
+            } @else {
+              <b
+                >{{ toma().estado === 'repetible' ? 'Se puede repetir desde' : 'Prevista' }}
+                {{ cuando(toma().hora) }}.</b
+              >
+            }
             {{ pauta() }}
           </p>
           @if (ultima(); as u) {
             <p>Última: {{ cuando(u.hora) }}, hace {{ duracion(estado.ahora() - u.hora) }}.</p>
           }
-          <button type="button" class="principal" (click)="intentar(ahora())">Tomada ahora</button>
+          @if (deAntes()) {
+            <button type="button" class="principal" (click)="intentar(toma().hora)">Sí, a su hora</button>
+          } @else {
+            <button type="button" class="principal" (click)="intentar(ahora())">Tomada ahora</button>
+          }
           <button type="button" [attr.aria-expanded]="otraHora()" (click)="otraHora.set(!otraHora())">
-            Fue a otra hora
+            {{ deAntes() ? 'Se tomó a otra hora' : 'Fue a otra hora' }}
           </button>
           @if (otraHora()) {
+            @if (deAntes()) {
+              <button type="button" (click)="intentar(ahora())">Tomada ahora</button>
+            }
             <div class="fila">
               <label
                 >¿A qué hora?<input
@@ -151,6 +163,10 @@ export class PtFicha {
   readonly cerrar = output<void>();
   readonly editar = output<Medicina>();
 
+  /** Pendiente de un día anterior: «Tomada ahora» se confundiría con la de hoy, así que se pregunta por la suya. */
+  protected readonly deAntes = computed(
+    () => this.toma().estado === 'toca' && this.toma().hora < inicioDia(this.estado.ahora()),
+  );
   protected readonly otraHora = signal(false);
   protected readonly error = signal('');
   protected readonly nota = linkedSignal(() => this.toma().apunte?.nota ?? '');
