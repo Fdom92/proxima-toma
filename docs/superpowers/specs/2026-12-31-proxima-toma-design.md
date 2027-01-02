@@ -56,31 +56,33 @@ De arriba abajo:
 3. **Reloj de 24 horas** del día natural, con el mediodía arriba y el sueño de la persona en oscuro (el de «Yo» si se ve a todos).
    Con una persona elegida, el reloj se tiñe de su color, claro para el día y oscuro para la noche. Con «Todos», o si solo hay una persona, usa el azul genérico.
 4. **Línea de mañana:** con qué toma empieza el día siguiente **(P)**.
-5. **Sin apuntar de antes:** tomas pendientes de días anteriores. Solo sale si hay, y nunca se pliega **(P)**.
-6. **Registro de hoy:** plegable. Empieza plegado y dice cuántas quedan; recuerda cómo se dejó **(P)**.
+5. **Pendientes de otros días:** aviso amarillo encima del reloj, solo si hay. Con una, dice cuál y abre su ficha; con varias, abre la lista, donde cada una lleva su día («ayer», «lun 4»).
+6. **Registro de hoy:** plegable. Empieza plegado y dice cuántas quedan; recuerda cómo se dejó **(P)**. Al abrirlo, la pantalla sube hasta él.
 7. **Añadir medicación:** único botón principal, siempre a la vista.
 
 ### Tamaño
 Con el uso normal, Hoy cabe entera desde 360 × 640, sin desplazarse: el reloj ocupa el alto que dejan los demás elementos sin reducir su letra. Puede haber que desplazarse si hay más de ocho grupos de tomas, tomas sin apuntar de antes, notas o el registro abierto. En las hojas largas de medicación, «Guardar» queda siempre a la vista.
 
 ### Pines
-- Llevan nombre de la medicina, hora y persona. El fondo es siempre el color de la persona.
+- Llevan nombre de la medicina, hora y persona. El color es siempre el de la persona.
+- Hueco, pendiente; relleno y con ✓, tomada; gris y con ✕, no tomada. En oscuro, lo hueco deja ver el fondo, con letra blanca y el borde aclarado para que se distinga. En las listas, la barra de color sigue la misma regla. El amarillo avisa de lo que toca o falta por apuntar; el verde queda para lo tomado y los botones de apuntar.
 - Estado sin depender del color: ✓ tomada, ✕ no tomada, borde amarillo si toca ahora, «desde 17:38» si es repetible.
 - Las tomas a menos de 30 minutos de la primera del grupo comparten cuadro, con una franja por toma. Se ven hasta 3 líneas; si hay más de 3, dos y «N más». Al tocarlo, lista con detalle.
 - Los cuadros no se solapan: se separan por el borde, pero la punta sigue en su hora.
 - Tocar un hueco del reloj abre «Añadir medicación» con esa hora.
 
 ### Centro del reloj, por prioridad
-Sin apuntar de antes, toca ahora, cuánto falta para la siguiente, ya se puede repetir, todo listo.
+Toca ahora, cuánto falta para la siguiente, ya se puede repetir, todo listo. Solo habla de hoy. La excepción es una pendiente de otro día en «cada X horas» que esconde una toma de hoy: sale tras «toca ahora», para no dar a entender que no falta nada.
 
 Si anuncia algo pendiente, tocarlo abre esa toma o la lista. Si no, no hace nada.
 
 ## Apuntar sin abrir la ficha
-- En el registro y en la lista de un grupo, cada toma que toca hoy lleva «✓ Tomada», que la apunta a la hora actual. Si hay avisos, se movería el plan o han pasado más de 2 horas, abre la ficha.
+- En el registro y en la lista de un grupo, cada toma que toca hoy lleva el botón «Apuntar», que la apunta a la hora actual. Si hay avisos, se movería el plan o han pasado más de 2 horas, abre la ficha.
 - En la lista de un grupo, «✓ Tomadas 3» apunta juntas las de una misma persona que no necesiten la ficha. Se deshacen de una vez.
 
 ## Ficha emergente de una toma
 - **Pendiente:** «Tomada ahora», «Fue a otra hora», «No se tomó» y «Dejar de tomar esta medicina». Muestra cuándo fue la última. Las repetibles no tienen «No se tomó».
+- **Pendiente de un día anterior:** pregunta «¿Se tomó ayer a las 21:15?», con «Sí, a su hora», «Se tomó a otra hora» (que incluye «Tomada ahora») y «No se tomó». Así no se confunde con la de hoy.
 - **Apuntada:** corregir la hora, nota («vomitó»), borrar.
 - **Avisos antes de apuntar:** si hay otra toma, anterior o posterior, a menos tiempo del intervalo (también en el mismo minuto), si es más de 1 hora antes de una toma por días, o si se supera el máximo en cualquier tramo de 24 h que incluya la toma. Se puede apuntar igualmente: el registro debe reflejar lo ocurrido.
 - **Toma desplazada 30 minutos o más en «cada X horas»:** pregunta si contar X horas desde la toma real o mantener el plan, con la hora resultante de cada opción.

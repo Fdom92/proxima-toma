@@ -113,15 +113,24 @@ export function resumen(tomas: Toma[]): { hechas: number; total: number; pendien
 
 export type Centro = { tipo: 'antes' | 'toca' | 'falta' | 'repetible'; toma: Toma } | { tipo: 'listo' };
 
-/** Lo más urgente, para el centro del reloj. */
+/** Pendientes de antes que además esconden otra de hoy: en «cada X horas», la siguiente no sale hasta resolver la primera. */
+function escondeOtra(t: Toma, ahora: number): boolean {
+  const { pauta } = t.medicina.versiones.at(-1)!;
+  return pauta.tipo === 'cada' && t.hora + pauta.horas * HORA <= ahora;
+}
+
+/** Lo más urgente de hoy, para el centro del reloj. Lo de antes va en su lista, salvo si esconde una toma de hoy. */
 export function centro(antes: Toma[], hoy: Toma[], ahora: number): Centro {
   const primera = (tipo: Exclude<Centro['tipo'], 'listo'>, toma?: Toma): Centro | null =>
     toma ? { tipo, toma } : null;
   return (
-    primera('antes', antes[0]) ??
     primera(
       'toca',
       hoy.find((t) => t.estado === 'toca'),
+    ) ??
+    primera(
+      'antes',
+      antes.find((t) => escondeOtra(t, ahora)),
     ) ??
     primera(
       'falta',

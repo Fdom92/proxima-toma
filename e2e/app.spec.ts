@@ -237,11 +237,72 @@ test('el centro del reloj abre lo que toca y se apuntan juntas de un toque', asy
   const alto = async (n: string) =>
     (await page.locator('pt-hoja .linea span > b', { hasText: n }).boundingBox())!.height;
   expect(await alto('Hidroclorotiazida')).toBe(await alto('Omeprazol'));
-  await boton(page, 'Tomada: Omeprazol').click();
+  await boton(page, 'Apuntar: Omeprazol').click();
   await expect(page.getByText('1 de 3 tomas hechas')).toBeVisible();
   await boton(page, '✓ Tomadas 2').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('3 de 3 tomas hechas')).toBeVisible();
   await boton(page, 'Deshacer').click();
   await expect(page.getByText('1 de 3 tomas hechas')).toBeVisible();
+});
+
+test('una toma de anoche sin apuntar dice que es de ayer', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-10T20:00:00+01:00') });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await entrar(page);
+  await elegir(page, 'Amoxicilina');
+  await boton(page, 'Por días').click();
+  await page.locator('.toma').getByLabel('Hora').fill('21:15');
+  await boton(page, 'Guardar').click();
+  await expect(page.locator('pt-anadir')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.clock.fastForward('13:00:00');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('11 de enero');
+  // La de hoy, a la misma hora, sigue en el reloj
+  await expect(page.getByRole('button', { name: 'Amoxicilina, 21:15, Pendiente' })).toBeVisible();
+  await expect(page.locator('.medio')).toContainText('faltan');
+  const pendiente = page.getByRole('button', { name: /^Pendiente de otro día/ });
+  await expect(pendiente).toContainText('Amoxicilina, ayer a las 21:15');
+  await pendiente.click();
+  const hoja = page.getByRole('dialog');
+  await expect(hoja).toContainText('¿Se tomó ayer a las 21:15?');
+  await expect(boton(page, 'Tomada ahora')).toHaveCount(0);
+  await boton(page, 'Se tomó a otra hora').click();
+  await expect(boton(page, 'Tomada ahora')).toBeVisible();
+  await boton(page, 'Sí, a su hora').click();
+  await expect(page.getByText('Amoxicilina: tomada ayer a las 21:15').last()).toBeVisible();
+  await expect(page.locator('.antes')).toHaveCount(0);
+});
+
+test('en «cada 12 horas», decir que la de ayer no se tomó deja a la vista la de hoy', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-10T20:00:00+01:00') });
+  await entrar(page);
+  await elegir(page, 'Amoxicilina');
+  await boton(page, 'Cada X horas').click();
+  await page.getByLabel('Otro intervalo en horas').fill('12');
+  await boton(page, 'Empiezo ahora').click();
+  await boton(page, 'Guardar').click();
+  await expect(page.locator('pt-anadir')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.clock.fastForward('13:00:00');
+  await page.getByRole('button', { name: /^Pendiente de otro día/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('¿Se tomó ayer a las 20:00?');
+  await boton(page, 'No se tomó').click();
+  await expect(page.locator('.antes')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Amoxicilina, 08:00, Toca ahora' })).toBeVisible();
+});
+
+test('al abrir el registro se ve la lista, y el botón no tapa la última toma', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await entrar(page);
+  for (const nombre of ['Ibuprofeno', 'Omeprazol', 'Vitamina D', 'Paracetamol']) await apuntarAhora(page, nombre);
+  await page.getByRole('button', { name: /^Registro/ }).click();
+  const lineas = page.locator('.registro .linea');
+  await expect(lineas.nth(2)).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const fin = async (x: typeof lineas) => (await x.boundingBox())!;
+  const ultima = await fin(lineas.last());
+  expect(ultima.y + ultima.height).toBeLessThanOrEqual((await fin(page.locator('.pegado'))).y);
 });

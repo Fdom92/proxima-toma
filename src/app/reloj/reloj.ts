@@ -9,9 +9,9 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { colorDe, cortar } from '../comun/colores';
+import { bordeDe, colorDe, cortar } from '../comun/colores';
 import { TEXTO_ESTADO } from '../comun/linea';
-import { HORA, MINUTO, minutoDe, textoDuracion, textoHora } from '../dominio/tiempo';
+import { HORA, MINUTO, minutoDe, textoDiaCorto, textoDuracion, textoHora } from '../dominio/tiempo';
 import { Persona, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
 import { PtEsfera } from './esfera';
@@ -51,7 +51,14 @@ const CX = ANCHO / 2;
             [attr.stroke]="p.color"
             stroke-width="3"
           />
-          <circle [attr.cx]="p.x" [attr.cy]="p.y" r="4.5" [attr.fill]="p.color" stroke="#fff" stroke-width="1.5" />
+          <circle
+            [attr.cx]="p.x"
+            [attr.cy]="p.y"
+            r="4.5"
+            [attr.fill]="p.fondo ?? '#fff'"
+            [attr.stroke]="p.fondo ? '#fff' : p.color"
+            [attr.stroke-width]="p.fondo ? 1.5 : 2.5"
+          />
         }
       }
       @for (g of grupos(); track g.clave) {
@@ -65,6 +72,16 @@ const CX = ANCHO / 2;
           (keydown.enter)="toma.emit(g.tomas)"
           (keydown.space)="$event.preventDefault(); toma.emit(g.tomas)"
         >
+          @if (g.toca) {
+            <rect
+              [attr.x]="-g.ancho / 2 - 4"
+              [attr.y]="-g.alto / 2 - 4"
+              [attr.width]="g.ancho + 8"
+              [attr.height]="g.alto + 8"
+              rx="15"
+              fill="#ffd447"
+            />
+          }
           <rect
             class="caja"
             [attr.x]="-g.ancho / 2"
@@ -72,13 +89,23 @@ const CX = ANCHO / 2;
             [attr.width]="g.ancho"
             [attr.height]="g.alto"
             rx="11"
-            [attr.fill]="g.uno ? g.uno.color : '#fff'"
-            [attr.stroke]="g.toca ? '#ffd447' : g.uno ? '#fff' : '#2b1240'"
-            [attr.stroke-width]="g.toca ? 4 : g.uno ? 1.5 : 2"
+            [style.fill]="g.uno?.fondo ?? 'var(--tarjeta)'"
+            [style.stroke]="g.uno ? borde(g.uno.color) : 'var(--tinta)'"
+            stroke-width="2"
           />
           @if (g.uno; as u) {
-            <text y="-3" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">{{ u.nombre }}</text>
-            <text y="13" text-anchor="middle" font-size="13" fill="#fff">{{ u.pie }}</text>
+            <text
+              y="-3"
+              text-anchor="middle"
+              font-size="13.5"
+              font-weight="700"
+              [style.fill]="u.fondo ? '#fff' : 'var(--tinta)'"
+            >
+              {{ u.nombre }}
+            </text>
+            <text y="13" text-anchor="middle" font-size="13" [style.fill]="u.fondo ? '#fff' : 'var(--tinta)'">
+              {{ u.pie }}
+            </text>
           } @else {
             @for (f of g.franjas; track $index) {
               <rect
@@ -87,14 +114,16 @@ const CX = ANCHO / 2;
                 [attr.width]="g.ancho - 6"
                 height="22"
                 rx="7"
-                [attr.fill]="f.color"
+                [style.fill]="f.fondo ?? 'var(--tarjeta)'"
+                [style.stroke]="borde(f.color)"
+                stroke-width="1.5"
               />
               <text
                 [attr.x]="-g.ancho / 2 + 9"
                 [attr.y]="-g.alto / 2 + 19 + $index * 23"
                 [attr.font-size]="f.marcada ? 11.8 : 12.5"
                 font-weight="700"
-                fill="#fff"
+                [style.fill]="f.fondo ? '#fff' : 'var(--tinta)'"
               >
                 {{ f.texto }}
               </text>
@@ -112,8 +141,8 @@ const CX = ANCHO / 2;
         (keydown.enter)="tocarCentro()"
         (keydown.space)="$event.preventDefault(); tocarCentro()"
       >
-        <circle [attr.cx]="CX" [attr.cy]="cy()" r="52" [attr.fill]="medio().urgente ? '#0b7a4b' : '#fff'" />
-        <g text-anchor="middle" [attr.fill]="medio().urgente ? '#fff' : '#2b1240'">
+        <circle [attr.cx]="CX" [attr.cy]="cy()" r="52" [attr.fill]="medio().urgente ? '#ffd447' : '#fff'" />
+        <g text-anchor="middle" fill="#2b1240">
           <text [attr.x]="CX" [attr.y]="cy() - 14" font-size="13">{{ medio().arriba }}</text>
           <text
             [attr.x]="CX"
@@ -142,6 +171,7 @@ export class PtReloj {
   readonly centro = output<void>();
 
   protected readonly CX = CX;
+  protected readonly borde = bordeDe;
   /** Hueco que deja el resto de la pantalla. */
   private readonly medidas = signal({ ancho: 0, alto: 0 });
   private readonly juntas = computed(() => agruparParaCaber(this.tomas()));
@@ -173,10 +203,19 @@ export class PtReloj {
       clave: g.tomas.map((t) => t.medicina.id + (t.apunte?.id ?? t.hora)).join(),
       toca: g.tomas.some((t) => t.estado === 'toca'),
       etiqueta: g.tomas.map((t) => this.etiqueta(t)).join('; '),
-      puntas: g.tomas.map((t) => ({ ...punto(minutoDe(t.hora), RADIO - 4, CX, this.cy()), color: this.color(t) })),
+      puntas: g.tomas.map((t) => ({
+        ...punto(minutoDe(t.hora), RADIO - 4, CX, this.cy()),
+        color: this.color(t),
+        fondo: this.fondo(t),
+      })),
       uno:
         g.tomas.length === 1
-          ? { color: this.color(g.tomas[0]), nombre: cortar(g.tomas[0].medicina.nombre, 13), pie: this.pie(g.tomas[0]) }
+          ? {
+              color: this.color(g.tomas[0]),
+              fondo: this.fondo(g.tomas[0]),
+              nombre: cortar(g.tomas[0].medicina.nombre, 13),
+              pie: this.pie(g.tomas[0]),
+            }
           : null,
       franjas: this.franjas(g.tomas, g.visibles),
     }));
@@ -191,9 +230,13 @@ export class PtReloj {
     if (c.tipo === 'falta')
       return { arriba: 'faltan', grande: tiempo(c.toma.hora - this.ahora()), abajo: nombre, urgente: false };
     if (c.tipo === 'repetible') return { arriba: 'ya se puede', grande: 'repetir', abajo: nombre, urgente: false };
-    const n = this.estado.antes().length + this.tomas().filter((t) => t.estado === 'toca').length;
+    const n = c.tipo === 'antes' ? 1 : this.tomas().filter((t) => t.estado === 'toca').length;
+    const cuando =
+      c.tipo === 'antes'
+        ? `${textoDiaCorto(c.toma.hora, this.ahora())} ${textoHora(c.toma.hora)}`
+        : `hace ${tiempo(this.ahora() - c.toma.hora)}`;
     return {
-      arriba: n > 1 ? `${n} tomas` : `hace ${tiempo(this.ahora() - c.toma.hora)}`,
+      arriba: n > 1 ? `${n} tomas` : cuando,
       grande: c.tipo === 'antes' ? 'Sin apuntar' : 'Toca ahora',
       abajo: n > 1 ? '' : nombre,
       urgente: true,
@@ -226,6 +269,10 @@ export class PtReloj {
   private color(t: Toma): string {
     return colorDe(this.quien(t));
   }
+  /** Relleno del color de la persona si se tomó, gris si no se tomó y nada si está pendiente. */
+  private fondo(t: Toma): string | null {
+    return t.estado === 'tomada' ? this.color(t) : t.estado === 'no' ? '#6b6475' : null;
+  }
   private marca(t: Toma): string {
     return t.estado === 'tomada' ? '✓ ' : t.estado === 'no' ? '✕ ' : '';
   }
@@ -238,11 +285,20 @@ export class PtReloj {
     const de = this.varias() ? ` de ${this.quien(t)?.nombre}` : '';
     return `${t.medicina.nombre}${de}, ${textoHora(t.hora)}, ${TEXTO_ESTADO[t.estado]}`;
   }
-  private franjas(tomas: Toma[], visibles: number): { color: string; texto: string; marcada: boolean }[] {
+  private franjas(
+    tomas: Toma[],
+    visibles: number,
+  ): { color: string; fondo: string | null; texto: string; marcada: boolean }[] {
     return tomas.slice(0, visibles).map((t, k) => {
-      if (tomas.length > 3 && k === 2) return { color: '#2b1240', texto: `${tomas.length - 2} más`, marcada: false };
+      if (tomas.length > 3 && k === 2)
+        return { color: 'var(--tinta)', fondo: null, texto: `${tomas.length - 2} más`, marcada: false };
       const marca = this.marca(t);
-      return { color: this.color(t), texto: marca + cortar(t.medicina.nombre, marca ? 11 : 12), marcada: !!marca };
+      return {
+        color: this.color(t),
+        fondo: this.fondo(t),
+        texto: marca + cortar(t.medicina.nombre, marca ? 11 : 12),
+        marcada: !!marca,
+      };
     });
   }
 }

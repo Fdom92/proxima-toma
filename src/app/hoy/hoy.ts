@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, Injector, signal } from '@angular/core';
 import { Hoja } from '../comun/hoja';
 import { PtIcono } from '../comun/iconos';
 import { Mensaje } from '../comun/mensaje';
@@ -10,7 +10,7 @@ import { textoToma } from '../comun/textos';
 import { tocaCopia } from '../datos/copia';
 import { directas } from '../dominio/apuntar';
 import { textoGrados } from '../dominio/temperatura';
-import { inicioDia, textoDuracion, textoFecha, textoHora } from '../dominio/tiempo';
+import { inicioDia, textoDia, textoDuracion, textoFecha, textoHora } from '../dominio/tiempo';
 import { resumen } from '../dominio/tomas';
 import { Medicina, Persona, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
@@ -83,6 +83,15 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
         (ver)="viendoPersonas.set(true)"
         (editar)="persona.set({ editar: $event })"
       />
+      @if (estado.antes().length) {
+        <button type="button" class="plegar antes" (click)="abrir(estado.antes())">
+          <span
+            ><b>{{ estado.antes().length > 1 ? 'Pendientes de otros días' : 'Pendiente de otro día' }}</b
+            ><small>{{ deAntes() }}</small></span
+          >
+          <pt-icono cual="derecha" [tam]="18" />
+        </button>
+      }
       <pt-reloj
         [tomas]="estado.hoy()"
         [persona]="estado.persona()"
@@ -97,21 +106,13 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
       @if (!estado.medicinas().length) {
         <p class="manana">Añade medicación para verla en el reloj.</p>
       }
-      @if (estado.antes().length) {
-        <section class="antes">
-          <h3>Sin apuntar de antes</h3>
-          @for (t of estado.antes(); track t.medicina.id + t.hora) {
-            <pt-linea [toma]="t" [tarde]="true" (abrir)="abrir([$event])" />
-          }
-        </section>
-      }
       <div class="accesos">
         <button
           type="button"
           class="plegar"
           [attr.aria-expanded]="abierto()"
           aria-controls="registro"
-          (click)="estado.ajustar({ registroAbierto: !abierto() })"
+          (click)="plegarRegistro($event)"
         >
           <span
             ><b>Registro</b><small>{{ quedan() }}</small></span
@@ -132,7 +133,9 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
           <p>Aún no hay tomas hoy.</p>
         }
       </div>
-      <button type="button" class="principal pegado" (click)="anadiendo.set({})">Añadir medicación</button>
+      <div class="pegado" [class.sobre-lista]="abierto()">
+        <button type="button" class="principal" (click)="anadiendo.set({})">Añadir medicación</button>
+      </div>
     </main>
     @if (instalacion.ayuda()) {
       <pt-instalar (cerrar)="instalacion.ayuda.set(false)" />
@@ -150,6 +153,7 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
             <pt-linea
               [toma]="t"
               [tarde]="esDeAntes(t)"
+              [conDia]="esDeAntes(t)"
               [rapida]="!esDeAntes(t)"
               (abrir)="abrir([$event])"
               (tomada)="tomada($event)"
@@ -205,6 +209,7 @@ export class PtHoy {
       : 'Tus datos solo están en este móvil: si se pierde o se borran, no se pueden recuperar.';
   });
   private readonly mensaje = inject(Mensaje);
+  private readonly injector = inject(Injector);
   private apuntando = false;
   protected readonly viendoPersonas = signal(false);
   protected readonly persona = signal<{ editar?: Persona } | null>(null);
@@ -226,6 +231,14 @@ export class PtHoy {
     if (!ultima) return 'Sin apuntar';
     return `${textoGrados(ultima.grados)}, hace ${textoDuracion(this.estado.ahora() - ultima.hora).replace(/ h .*/, ' h')}`;
   });
+  protected readonly deAntes = computed(() => {
+    const [t, ...mas] = this.estado.antes();
+    if (!t) return '';
+    if (mas.length) return `${mas.length + 1} tomas sin apuntar`;
+    const nombre = this.estado.buscarPersona(t.medicina.personaId)?.nombre;
+    const ahora = this.estado.ahora();
+    return `${textoToma(t, nombre, this.estado.personas().length > 1)}, ${textoDia(t.hora, ahora)} a las ${textoHora(t.hora)}`;
+  });
   protected readonly manana = computed(() => {
     const t = this.estado.manana();
     if (!t) return '';
@@ -237,6 +250,18 @@ export class PtHoy {
     return `Mañana: ${que}${t.estado === 'repetible' ? ', si hace falta, desde' : ', a'} las ${textoHora(t.hora)}.`;
   });
 
+  /** Al abrirlo sube hasta él: debajo del reloj casi no se vería. */
+  protected plegarRegistro(e: Event): void {
+    const boton = e.currentTarget as HTMLElement;
+    const abrir = !this.abierto();
+    void this.estado.ajustar({ registroAbierto: abrir });
+    if (!abrir) return;
+    const suave = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    afterNextRender(() => boton.scrollIntoView({ block: 'start', behavior: suave ? 'smooth' : 'auto' }), {
+      injector: this.injector,
+    });
+  }
+
   protected abrir(tomas: Toma[]): void {
     this.grupo.set(tomas.length > 1 ? tomas : null);
     this.toma.set(tomas.length > 1 ? null : { toma: tomas[0] });
@@ -246,8 +271,8 @@ export class PtHoy {
   protected abrirCentro(): void {
     const c = this.estado.centro();
     if (c.tipo === 'repetible') this.abrir([c.toma]);
-    else if (c.tipo !== 'listo')
-      this.abrir([...this.estado.antes(), ...this.estado.hoy().filter((t) => t.estado === 'toca')]);
+    else if (c.tipo === 'antes') this.abrir([c.toma]);
+    else if (c.tipo !== 'listo') this.abrir(this.estado.hoy().filter((t) => t.estado === 'toca'));
   }
 
   protected esDeAntes(t: Toma): boolean {
@@ -292,7 +317,7 @@ export class PtHoy {
   }
 
   protected tituloGrupo(g: Toma[]): string {
-    if (g.some((t) => this.esDeAntes(t))) return 'Sin apuntar';
+    if (g.some((t) => this.esDeAntes(t))) return 'Pendientes de otros días';
     const [a, b] = [textoHora(g[0].hora), textoHora(g.at(-1)!.hora)];
     return a === b ? `A las ${a}` : `De ${a} a ${b}`;
   }
