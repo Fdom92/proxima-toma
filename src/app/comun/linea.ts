@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { textoDiaCorto, textoHora } from '../dominio/tiempo';
 import { Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
-import { colorDe } from './colores';
+import { bordeDe, colorDe } from './colores';
 import { textoToma } from './textos';
 
 export const TEXTO_ESTADO = {
@@ -25,7 +25,12 @@ export const TEXTO_ESTADO = {
           <small>{{ dia() }}</small>
         }
       </span>
-      <i [class.tomada]="toma().estado === 'tomada'" [class.no]="toma().estado === 'no'" [style.color]="color()"></i>
+      <i
+        [class.tomada]="toma().estado === 'tomada'"
+        [class.no]="toma().estado === 'no'"
+        [style.color]="color()"
+        [style.border-color]="borde()"
+      ></i>
       <span
         ><b>{{ toma().medicina.nombre }}</b
         ><small>{{ detalle() }}</small></span
@@ -64,6 +69,7 @@ export class PtLinea {
   protected readonly hora = computed(() => textoHora(this.toma().hora));
   protected readonly dia = computed(() => textoDiaCorto(this.toma().hora, this.estado.ahora()));
   protected readonly color = computed(() => colorDe(this.persona()));
+  protected readonly borde = computed(() => bordeDe(this.color()));
   protected readonly marca = computed(() => ({ tomada: '✓ ', no: '✕ ' })[this.toma().estado as string] ?? '');
   protected readonly detalle = computed(() => {
     const t = this.toma();

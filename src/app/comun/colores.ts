@@ -9,6 +9,9 @@ export interface ConColor {
 export const colorDe = (p: ConColor | undefined | null): string =>
   p?.tono === undefined ? COLORES[(p?.color ?? 0) % COLORES.length] : colorTono(p.tono);
 
+/** El mismo color para un borde: en oscuro se aclara, o no se distinguiría del fondo. */
+export const bordeDe = (color: string): string => `color-mix(in srgb, ${color}, #fff var(--aclara))`;
+
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 /** Contraste con el blanco, de 1 a 21. */

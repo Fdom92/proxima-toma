@@ -9,7 +9,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { colorDe, cortar } from '../comun/colores';
+import { bordeDe, colorDe, cortar } from '../comun/colores';
 import { TEXTO_ESTADO } from '../comun/linea';
 import { HORA, MINUTO, minutoDe, textoDiaCorto, textoDuracion, textoHora } from '../dominio/tiempo';
 import { Persona, Toma } from '../dominio/tipos';
@@ -89,8 +89,8 @@ const CX = ANCHO / 2;
             [attr.width]="g.ancho"
             [attr.height]="g.alto"
             rx="11"
-            [style.fill]="g.uno ? (g.uno.fondo ?? '#fff') : '#fff'"
-            [attr.stroke]="g.uno ? g.uno.color : '#2b1240'"
+            [style.fill]="g.uno?.fondo ?? 'var(--tarjeta)'"
+            [style.stroke]="g.uno ? borde(g.uno.color) : 'var(--tinta)'"
             stroke-width="2"
           />
           @if (g.uno; as u) {
@@ -99,11 +99,11 @@ const CX = ANCHO / 2;
               text-anchor="middle"
               font-size="13.5"
               font-weight="700"
-              [style.fill]="u.fondo ? '#fff' : '#2b1240'"
+              [style.fill]="u.fondo ? '#fff' : 'var(--tinta)'"
             >
               {{ u.nombre }}
             </text>
-            <text y="13" text-anchor="middle" font-size="13" [style.fill]="u.fondo ? '#fff' : '#2b1240'">
+            <text y="13" text-anchor="middle" font-size="13" [style.fill]="u.fondo ? '#fff' : 'var(--tinta)'">
               {{ u.pie }}
             </text>
           } @else {
@@ -114,8 +114,8 @@ const CX = ANCHO / 2;
                 [attr.width]="g.ancho - 6"
                 height="22"
                 rx="7"
-                [attr.fill]="f.fondo ?? '#fff'"
-                [attr.stroke]="f.color"
+                [style.fill]="f.fondo ?? 'var(--tarjeta)'"
+                [style.stroke]="borde(f.color)"
                 stroke-width="1.5"
               />
               <text
@@ -123,7 +123,7 @@ const CX = ANCHO / 2;
                 [attr.y]="-g.alto / 2 + 19 + $index * 23"
                 [attr.font-size]="f.marcada ? 11.8 : 12.5"
                 font-weight="700"
-                [attr.fill]="f.fondo ? '#fff' : '#2b1240'"
+                [style.fill]="f.fondo ? '#fff' : 'var(--tinta)'"
               >
                 {{ f.texto }}
               </text>
@@ -171,6 +171,7 @@ export class PtReloj {
   readonly centro = output<void>();
 
   protected readonly CX = CX;
+  protected readonly borde = bordeDe;
   /** Hueco que deja el resto de la pantalla. */
   private readonly medidas = signal({ ancho: 0, alto: 0 });
   private readonly juntas = computed(() => agruparParaCaber(this.tomas()));
@@ -290,7 +291,7 @@ export class PtReloj {
   ): { color: string; fondo: string | null; texto: string; marcada: boolean }[] {
     return tomas.slice(0, visibles).map((t, k) => {
       if (tomas.length > 3 && k === 2)
-        return { color: '#2b1240', fondo: null, texto: `${tomas.length - 2} más`, marcada: false };
+        return { color: 'var(--tinta)', fondo: null, texto: `${tomas.length - 2} más`, marcada: false };
       const marca = this.marca(t);
       return {
         color: this.color(t),
