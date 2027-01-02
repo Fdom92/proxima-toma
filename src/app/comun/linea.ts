@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { textoHora } from '../dominio/tiempo';
+import { textoDiaCorto, textoHora } from '../dominio/tiempo';
 import { Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
 import { colorDe } from './colores';
@@ -19,7 +19,12 @@ export const TEXTO_ESTADO = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" class="linea" [class.con-boton]="conBoton()" (click)="abrir.emit(toma())">
-      <b>{{ hora() }}</b>
+      <span
+        ><b>{{ hora() }}</b>
+        @if (conDia()) {
+          <small>{{ dia() }}</small>
+        }
+      </span>
       <i [style.background]="color()"></i>
       <span
         ><b>{{ toma().medicina.nombre }}</b
@@ -44,6 +49,8 @@ export class PtLinea {
   private readonly estado = inject(Estado);
   readonly toma = input.required<Toma>();
   readonly tarde = input(false);
+  /** Dice de qué día es, si la lista no lo dice. */
+  readonly conDia = input(false);
   /** Con botón para apuntarla sin abrirla. */
   readonly rapida = input(false);
   readonly abrir = output<Toma>();
@@ -55,6 +62,7 @@ export class PtLinea {
     textoToma(this.toma(), this.persona()?.nombre, this.estado.personas().length > 1),
   );
   protected readonly hora = computed(() => textoHora(this.toma().hora));
+  protected readonly dia = computed(() => textoDiaCorto(this.toma().hora, this.estado.ahora()));
   protected readonly color = computed(() => colorDe(this.persona()));
   protected readonly marca = computed(() => ({ tomada: '✓ ', no: '✕ ' })[this.toma().estado as string] ?? '');
   protected readonly detalle = computed(() => {

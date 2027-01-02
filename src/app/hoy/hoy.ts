@@ -101,7 +101,7 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
         <section class="antes">
           <h3>Sin apuntar de antes</h3>
           @for (t of estado.antes(); track t.medicina.id + t.hora) {
-            <pt-linea [toma]="t" [tarde]="true" (abrir)="abrir([$event])" />
+            <pt-linea [toma]="t" [tarde]="true" [conDia]="true" (abrir)="abrir([$event])" />
           }
         </section>
       }
@@ -150,6 +150,7 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
             <pt-linea
               [toma]="t"
               [tarde]="esDeAntes(t)"
+              [conDia]="esDeAntes(t)"
               [rapida]="!esDeAntes(t)"
               (abrir)="abrir([$event])"
               (tomada)="tomada($event)"

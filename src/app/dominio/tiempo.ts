@@ -63,6 +63,12 @@ export function textoFecha(t: number): string {
   return new Date(t).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
+/** Para sitios estrechos: «ayer» o «lun 4». */
+export function textoDiaCorto(t: number, ahora: number): string {
+  if (diasEntre(t, ahora) === 1) return 'ayer';
+  return new Date(t).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace(',', '');
+}
+
 export function textoDia(t: number, ahora: number): string {
   const n = diasEntre(ahora, t);
   return n === 0 ? 'hoy' : n === 1 ? 'mañana' : n === -1 ? 'ayer' : textoFecha(t);

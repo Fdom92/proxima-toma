@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { colorDe, cortar } from '../comun/colores';
 import { TEXTO_ESTADO } from '../comun/linea';
-import { HORA, MINUTO, minutoDe, textoDuracion, textoHora } from '../dominio/tiempo';
+import { HORA, MINUTO, minutoDe, textoDiaCorto, textoDuracion, textoHora } from '../dominio/tiempo';
 import { Persona, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
 import { PtEsfera } from './esfera';
@@ -192,8 +192,12 @@ export class PtReloj {
       return { arriba: 'faltan', grande: tiempo(c.toma.hora - this.ahora()), abajo: nombre, urgente: false };
     if (c.tipo === 'repetible') return { arriba: 'ya se puede', grande: 'repetir', abajo: nombre, urgente: false };
     const n = this.estado.antes().length + this.tomas().filter((t) => t.estado === 'toca').length;
+    const cuando =
+      c.tipo === 'antes'
+        ? `${textoDiaCorto(c.toma.hora, this.ahora())} ${textoHora(c.toma.hora)}`
+        : `hace ${tiempo(this.ahora() - c.toma.hora)}`;
     return {
-      arriba: n > 1 ? `${n} tomas` : `hace ${tiempo(this.ahora() - c.toma.hora)}`,
+      arriba: n > 1 ? `${n} tomas` : cuando,
       grande: c.tipo === 'antes' ? 'Sin apuntar' : 'Toca ahora',
       abajo: n > 1 ? '' : nombre,
       urgente: true,

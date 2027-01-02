@@ -16,7 +16,7 @@ import { Hoja } from '../comun/hoja';
 import { Mensaje } from '../comun/mensaje';
 import { textoPauta, textoToma } from '../comun/textos';
 import { avisosAntes, horaCorregida, horasIndicadas, opcionesSiguiente, textoAviso } from '../dominio/apuntar';
-import { HORA, minutoDe, textoDia, textoDuracion, textoHora } from '../dominio/tiempo';
+import { HORA, inicioDia, minutoDe, textoDia, textoDuracion, textoHora } from '../dominio/tiempo';
 import { apuntesDe, siguiente } from '../dominio/tomas';
 import { avisosPuestos } from '../dominio/calendario';
 import { Medicina, Toma } from '../dominio/tipos';
@@ -230,9 +230,10 @@ export class PtFicha {
   }
 
   protected guardar(hora: number, mantenerPlan = false): Promise<void> {
+    const cuando = hora < inicioDia(Date.now()) ? this.cuando(hora) : `a las ${textoHora(hora)}`;
     return this.hacer(
       () => this.estado.apuntar(this.toma(), hora, { id: this.id, ...(mantenerPlan ? { mantenerPlan } : {}) }),
-      `${this.texto()}: tomada a las ${textoHora(hora)}`,
+      `${this.texto()}: tomada ${cuando}`,
     );
   }
 

@@ -245,3 +245,28 @@ test('el centro del reloj abre lo que toca y se apuntan juntas de un toque', asy
   await boton(page, 'Deshacer').click();
   await expect(page.getByText('1 de 3 tomas hechas')).toBeVisible();
 });
+
+test('una toma de anoche sin apuntar dice que es de ayer', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-10T20:00:00+01:00') });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await entrar(page);
+  await elegir(page, 'Amoxicilina');
+  await boton(page, 'Por días').click();
+  await page.locator('.toma').getByLabel('Hora').fill('21:15');
+  await boton(page, 'Guardar').click();
+  await expect(page.locator('pt-anadir')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.clock.fastForward('13:00:00');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('11 de enero');
+  // La de hoy, a la misma hora, sigue en el reloj
+  await expect(page.getByRole('button', { name: 'Amoxicilina, 21:15, Pendiente' })).toBeVisible();
+  await expect(page.locator('.medio')).toContainText('ayer 21:15');
+  const linea = page.locator('.antes .linea');
+  await expect(linea).toContainText('ayer');
+  await linea.click();
+  await boton(page, 'Fue a otra hora').click();
+  await boton(page, 'Apuntar ayer a las 21:15').click();
+  await expect(page.getByText('Amoxicilina: tomada ayer a las 21:15').last()).toBeVisible();
+  await expect(page.locator('.antes')).toHaveCount(0);
+});

@@ -56,7 +56,7 @@ De arriba abajo:
 3. **Reloj de 24 horas** del día natural, con el mediodía arriba y el sueño de la persona en oscuro (el de «Yo» si se ve a todos).
    Con una persona elegida, el reloj se tiñe de su color, claro para el día y oscuro para la noche. Con «Todos», o si solo hay una persona, usa el azul genérico.
 4. **Línea de mañana:** con qué toma empieza el día siguiente **(P)**.
-5. **Sin apuntar de antes:** tomas pendientes de días anteriores. Solo sale si hay, y nunca se pliega **(P)**.
+5. **Sin apuntar de antes:** tomas pendientes de días anteriores. Solo sale si hay, y nunca se pliega **(P)**. Cada una dice de qué día es («ayer», «lun 4»), también en el centro del reloj: la de hoy puede tener la misma hora.
 6. **Registro de hoy:** plegable. Empieza plegado y dice cuántas quedan; recuerda cómo se dejó **(P)**.
 7. **Añadir medicación:** único botón principal, siempre a la vista.
 
