@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, Injector, signal } from '@angular/core';
 import { Hoja } from '../comun/hoja';
 import { PtIcono } from '../comun/iconos';
 import { Mensaje } from '../comun/mensaje';
@@ -111,7 +111,7 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
           class="plegar"
           [attr.aria-expanded]="abierto()"
           aria-controls="registro"
-          (click)="estado.ajustar({ registroAbierto: !abierto() })"
+          (click)="plegarRegistro($event)"
         >
           <span
             ><b>Registro</b><small>{{ quedan() }}</small></span
@@ -132,7 +132,9 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
           <p>Aún no hay tomas hoy.</p>
         }
       </div>
-      <button type="button" class="principal pegado" (click)="anadiendo.set({})">Añadir medicación</button>
+      <div class="pegado" [class.sobre-lista]="abierto()">
+        <button type="button" class="principal" (click)="anadiendo.set({})">Añadir medicación</button>
+      </div>
     </main>
     @if (instalacion.ayuda()) {
       <pt-instalar (cerrar)="instalacion.ayuda.set(false)" />
@@ -206,6 +208,7 @@ export class PtHoy {
       : 'Tus datos solo están en este móvil: si se pierde o se borran, no se pueden recuperar.';
   });
   private readonly mensaje = inject(Mensaje);
+  private readonly injector = inject(Injector);
   private apuntando = false;
   protected readonly viendoPersonas = signal(false);
   protected readonly persona = signal<{ editar?: Persona } | null>(null);
@@ -237,6 +240,18 @@ export class PtHoy {
     );
     return `Mañana: ${que}${t.estado === 'repetible' ? ', si hace falta, desde' : ', a'} las ${textoHora(t.hora)}.`;
   });
+
+  /** Al abrirlo sube hasta él: debajo del reloj casi no se vería. */
+  protected plegarRegistro(e: Event): void {
+    const boton = e.currentTarget as HTMLElement;
+    const abrir = !this.abierto();
+    void this.estado.ajustar({ registroAbierto: abrir });
+    if (!abrir) return;
+    const suave = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    afterNextRender(() => boton.scrollIntoView({ block: 'start', behavior: suave ? 'smooth' : 'auto' }), {
+      injector: this.injector,
+    });
+  }
 
   protected abrir(tomas: Toma[]): void {
     this.grupo.set(tomas.length > 1 ? tomas : null);

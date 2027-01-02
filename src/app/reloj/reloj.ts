@@ -51,7 +51,14 @@ const CX = ANCHO / 2;
             [attr.stroke]="p.color"
             stroke-width="3"
           />
-          <circle [attr.cx]="p.x" [attr.cy]="p.y" r="4.5" [attr.fill]="p.color" stroke="#fff" stroke-width="1.5" />
+          <circle
+            [attr.cx]="p.x"
+            [attr.cy]="p.y"
+            r="4.5"
+            [attr.fill]="p.hecha ? '#fff' : p.color"
+            [attr.stroke]="p.hecha ? p.color : '#fff'"
+            [attr.stroke-width]="p.hecha ? 2.5 : 1.5"
+          />
         }
       }
       @for (g of grupos(); track g.clave) {
@@ -72,13 +79,23 @@ const CX = ANCHO / 2;
             [attr.width]="g.ancho"
             [attr.height]="g.alto"
             rx="11"
-            [attr.fill]="g.uno ? g.uno.color : '#fff'"
-            [attr.stroke]="g.toca ? '#ffd447' : g.uno ? '#fff' : '#2b1240'"
-            [attr.stroke-width]="g.toca ? 4 : g.uno ? 1.5 : 2"
+            [style.fill]="g.uno ? (g.uno.hecha ? 'var(--tarjeta)' : g.uno.color) : '#fff'"
+            [attr.stroke]="g.toca ? '#ffd447' : g.uno ? (g.uno.hecha ? g.uno.color : '#fff') : '#2b1240'"
+            [attr.stroke-width]="g.toca ? 4 : g.uno && !g.uno.hecha ? 1.5 : 2"
           />
           @if (g.uno; as u) {
-            <text y="-3" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">{{ u.nombre }}</text>
-            <text y="13" text-anchor="middle" font-size="13" fill="#fff">{{ u.pie }}</text>
+            <text
+              y="-3"
+              text-anchor="middle"
+              font-size="13.5"
+              font-weight="700"
+              [style.fill]="u.hecha ? 'var(--tinta)' : '#fff'"
+            >
+              {{ u.nombre }}
+            </text>
+            <text y="13" text-anchor="middle" font-size="13" [style.fill]="u.hecha ? 'var(--tinta)' : '#fff'">
+              {{ u.pie }}
+            </text>
           } @else {
             @for (f of g.franjas; track $index) {
               <rect
@@ -87,14 +104,16 @@ const CX = ANCHO / 2;
                 [attr.width]="g.ancho - 6"
                 height="22"
                 rx="7"
-                [attr.fill]="f.color"
+                [attr.fill]="f.marcada ? '#fff' : f.color"
+                [attr.stroke]="f.marcada ? f.color : null"
+                stroke-width="1.5"
               />
               <text
                 [attr.x]="-g.ancho / 2 + 9"
                 [attr.y]="-g.alto / 2 + 19 + $index * 23"
                 [attr.font-size]="f.marcada ? 11.8 : 12.5"
                 font-weight="700"
-                fill="#fff"
+                [attr.fill]="f.marcada ? '#2b1240' : '#fff'"
               >
                 {{ f.texto }}
               </text>
@@ -112,8 +131,8 @@ const CX = ANCHO / 2;
         (keydown.enter)="tocarCentro()"
         (keydown.space)="$event.preventDefault(); tocarCentro()"
       >
-        <circle [attr.cx]="CX" [attr.cy]="cy()" r="52" [attr.fill]="medio().urgente ? '#0b7a4b' : '#fff'" />
-        <g text-anchor="middle" [attr.fill]="medio().urgente ? '#fff' : '#2b1240'">
+        <circle [attr.cx]="CX" [attr.cy]="cy()" r="52" [attr.fill]="medio().urgente ? '#ffd447' : '#fff'" />
+        <g text-anchor="middle" fill="#2b1240">
           <text [attr.x]="CX" [attr.y]="cy() - 14" font-size="13">{{ medio().arriba }}</text>
           <text
             [attr.x]="CX"
@@ -173,10 +192,19 @@ export class PtReloj {
       clave: g.tomas.map((t) => t.medicina.id + (t.apunte?.id ?? t.hora)).join(),
       toca: g.tomas.some((t) => t.estado === 'toca'),
       etiqueta: g.tomas.map((t) => this.etiqueta(t)).join('; '),
-      puntas: g.tomas.map((t) => ({ ...punto(minutoDe(t.hora), RADIO - 4, CX, this.cy()), color: this.color(t) })),
+      puntas: g.tomas.map((t) => ({
+        ...punto(minutoDe(t.hora), RADIO - 4, CX, this.cy()),
+        color: this.color(t),
+        hecha: !!t.apunte,
+      })),
       uno:
         g.tomas.length === 1
-          ? { color: this.color(g.tomas[0]), nombre: cortar(g.tomas[0].medicina.nombre, 13), pie: this.pie(g.tomas[0]) }
+          ? {
+              color: this.color(g.tomas[0]),
+              hecha: !!g.tomas[0].apunte,
+              nombre: cortar(g.tomas[0].medicina.nombre, 13),
+              pie: this.pie(g.tomas[0]),
+            }
           : null,
       franjas: this.franjas(g.tomas, g.visibles),
     }));

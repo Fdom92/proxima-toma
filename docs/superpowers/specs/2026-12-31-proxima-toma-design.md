@@ -57,14 +57,15 @@ De arriba abajo:
    Con una persona elegida, el reloj se tiñe de su color, claro para el día y oscuro para la noche. Con «Todos», o si solo hay una persona, usa el azul genérico.
 4. **Línea de mañana:** con qué toma empieza el día siguiente **(P)**.
 5. **Sin apuntar de antes:** tomas pendientes de días anteriores. Solo sale si hay, y nunca se pliega **(P)**. Cada una dice de qué día es («ayer», «lun 4»), también en el centro del reloj: la de hoy puede tener la misma hora.
-6. **Registro de hoy:** plegable. Empieza plegado y dice cuántas quedan; recuerda cómo se dejó **(P)**.
+6. **Registro de hoy:** plegable. Empieza plegado y dice cuántas quedan; recuerda cómo se dejó **(P)**. Al abrirlo, la pantalla sube hasta él.
 7. **Añadir medicación:** único botón principal, siempre a la vista.
 
 ### Tamaño
 Con el uso normal, Hoy cabe entera desde 360 × 640, sin desplazarse: el reloj ocupa el alto que dejan los demás elementos sin reducir su letra. Puede haber que desplazarse si hay más de ocho grupos de tomas, tomas sin apuntar de antes, notas o el registro abierto. En las hojas largas de medicación, «Guardar» queda siempre a la vista.
 
 ### Pines
-- Llevan nombre de la medicina, hora y persona. El fondo es siempre el color de la persona.
+- Llevan nombre de la medicina, hora y persona. El color es siempre el de la persona.
+- Relleno, pendiente; hueco y con ✓ o ✕, ya apuntada. En las listas, la barra de color sigue la misma regla. El amarillo avisa de lo que toca o falta por apuntar; el verde queda para lo tomado y los botones de apuntar.
 - Estado sin depender del color: ✓ tomada, ✕ no tomada, borde amarillo si toca ahora, «desde 17:38» si es repetible.
 - Las tomas a menos de 30 minutos de la primera del grupo comparten cuadro, con una franja por toma. Se ven hasta 3 líneas; si hay más de 3, dos y «N más». Al tocarlo, lista con detalle.
 - Los cuadros no se solapan: se separan por el borde, pero la punta sigue en su hora.
@@ -76,7 +77,7 @@ Sin apuntar de antes, toca ahora, cuánto falta para la siguiente, ya se puede r
 Si anuncia algo pendiente, tocarlo abre esa toma o la lista. Si no, no hace nada.
 
 ## Apuntar sin abrir la ficha
-- En el registro y en la lista de un grupo, cada toma que toca hoy lleva «✓ Tomada», que la apunta a la hora actual. Si hay avisos, se movería el plan o han pasado más de 2 horas, abre la ficha.
+- En el registro y en la lista de un grupo, cada toma que toca hoy lleva el botón «Apuntar», que la apunta a la hora actual. Si hay avisos, se movería el plan o han pasado más de 2 horas, abre la ficha.
 - En la lista de un grupo, «✓ Tomadas 3» apunta juntas las de una misma persona que no necesiten la ficha. Se deshacen de una vez.
 
 ## Ficha emergente de una toma

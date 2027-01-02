@@ -25,12 +25,12 @@ export const TEXTO_ESTADO = {
           <small>{{ dia() }}</small>
         }
       </span>
-      <i [style.background]="color()"></i>
+      <i [class.hecha]="toma().apunte" [style.color]="color()"></i>
       <span
         ><b>{{ toma().medicina.nombre }}</b
         ><small>{{ detalle() }}</small></span
       >
-      <span class="estado" [class.oculto]="conBoton()">
+      <span class="estado" [class.oculto]="conBoton()" [class.tomada]="toma().estado === 'tomada'">
         @if (toma().estado === 'toca') {
           <span class="etiqueta">{{ tarde() ? 'Sin apuntar' : 'Toca ahora' }}</span>
         } @else {
@@ -39,8 +39,8 @@ export const TEXTO_ESTADO = {
       </span>
     </button>
     @if (conBoton()) {
-      <button type="button" class="rapida" [attr.aria-label]="'Tomada: ' + nombre()" (click)="tomada.emit(toma())">
-        ✓ Tomada
+      <button type="button" class="rapida" [attr.aria-label]="'Apuntar: ' + nombre()" (click)="tomada.emit(toma())">
+        Apuntar
       </button>
     }
   `,

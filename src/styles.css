@@ -308,6 +308,9 @@ pt-reloj .esfera,
   text-align: left;
   padding: 8px 10px;
 }
+[aria-controls='registro'] {
+  scroll-margin-top: calc(10px + env(safe-area-inset-top));
+}
 .accesos {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -384,6 +387,12 @@ pt-linea .con-boton {
   width: 12px;
   height: 36px;
   border-radius: 6px;
+  border: 2.5px solid currentColor;
+  background: currentColor;
+}
+/* Igual que en el reloj: relleno, pendiente; hueco, ya apuntada */
+.linea i.hecha {
+  background: none;
 }
 .linea span {
   overflow-wrap: anywhere;
@@ -393,19 +402,39 @@ pt-linea .con-boton {
   font-size: 15px;
   text-align: right;
 }
+.estado.tomada {
+  color: light-dark(#0b7a4b, #6fdcab);
+}
 .etiqueta {
   display: inline-block;
   padding: 4px 10px;
   border-radius: 20px;
-  background: #0b7a4b;
-  color: #fff;
+  background: #ffd447;
+  color: #2b1240;
 }
+/* Franja opaca hasta el borde de la pantalla: la lista pasa por debajo sin asomar alrededor del botón */
 .pegado {
   position: sticky;
-  bottom: calc(10px + env(safe-area-inset-bottom));
+  bottom: 0;
   z-index: 2;
-  margin-top: 8px;
-  box-shadow: 0 0 0 6px var(--tarjeta);
+  margin: 0 -14px -10px;
+  padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+  background: var(--tarjeta);
+  border-radius: 0 0 28px 28px;
+}
+.pegado .principal {
+  width: 100%;
+}
+/* Un degradado avisa de que la lista sigue; al final queda por debajo de la última toma */
+.sobre-lista {
+  margin-top: 20px;
+}
+.sobre-lista::before {
+  content: '';
+  position: absolute;
+  inset: -28px 0 100%;
+  background: linear-gradient(transparent, var(--tarjeta));
+  pointer-events: none;
 }
 
 /* Avatar */
