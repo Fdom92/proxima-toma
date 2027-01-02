@@ -219,7 +219,7 @@ export class PtReloj {
     if (c.tipo === 'falta')
       return { arriba: 'faltan', grande: tiempo(c.toma.hora - this.ahora()), abajo: nombre, urgente: false };
     if (c.tipo === 'repetible') return { arriba: 'ya se puede', grande: 'repetir', abajo: nombre, urgente: false };
-    const n = this.estado.antes().length + this.tomas().filter((t) => t.estado === 'toca').length;
+    const n = c.tipo === 'antes' ? 1 : this.tomas().filter((t) => t.estado === 'toca').length;
     const cuando =
       c.tipo === 'antes'
         ? `${textoDiaCorto(c.toma.hora, this.ahora())} ${textoHora(c.toma.hora)}`

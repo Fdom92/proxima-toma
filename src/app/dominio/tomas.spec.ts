@@ -1,6 +1,6 @@
 import { Apunte, Medicina, Toma } from './tipos';
 import { claveLocal, sumarDias, textoHora } from './tiempo';
-import { siguiente, sinApuntarDeAntes, tomasEntre } from './tomas';
+import { centro, siguiente, sinApuntarDeAntes, tomasEntre } from './tomas';
 import { apunte, h, hora, medicina } from './ayuda.spec-util';
 
 const HORA = 3_600_000;
@@ -124,6 +124,15 @@ describe('antes, resumen y centro', () => {
   const nocturna = dias({ minutos: [1380], desde: h('23:00') });
   const ahora = h('00:10', '2027-01-11');
   it('lo de ayer sin apuntar no desaparece', () => expect(sinApuntarDeAntes([nocturna], [], ahora)).toHaveLength(1));
+  it('lo de ayer no tapa lo de hoy en el centro, salvo si esconde una toma de hoy', () => {
+    const cual = (m: Medicina, t: number) =>
+      centro(sinApuntarDeAntes([m], [], t), tomasEntre(m, [], h('00:00', '2027-01-11'), h('23:59', '2027-01-11'), t), t)
+        .tipo;
+    expect(cual(nocturna, ahora)).toBe('falta');
+    const cada12 = medicina({ tipo: 'cada', horas: 12, primera: h('20:00') });
+    expect(cual(cada12, h('07:00', '2027-01-11'))).toBe('falta');
+    expect(cual(cada12, h('09:00', '2027-01-11'))).toBe('antes');
+  });
   it('una pauta de «cada X horas» olvidada hace semanas sigue avisando', () => {
     expect(sinApuntarDeAntes([cada8], [], h('10:00', '2027-01-30')).map((x) => x.hora)).toEqual([h('07:00')]);
   });

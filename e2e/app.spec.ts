@@ -261,10 +261,10 @@ test('una toma de anoche sin apuntar dice que es de ayer', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('11 de enero');
   // La de hoy, a la misma hora, sigue en el reloj
   await expect(page.getByRole('button', { name: 'Amoxicilina, 21:15, Pendiente' })).toBeVisible();
-  await expect(page.locator('.medio')).toContainText('ayer 21:15');
-  const linea = page.locator('.antes .linea');
-  await expect(linea).toContainText('ayer');
-  await linea.click();
+  await expect(page.locator('.medio')).toContainText('faltan');
+  const pendiente = page.getByRole('button', { name: /^Pendiente de otro día/ });
+  await expect(pendiente).toContainText('Amoxicilina, ayer a las 21:15');
+  await pendiente.click();
   const hoja = page.getByRole('dialog');
   await expect(hoja).toContainText('¿Se tomó ayer a las 21:15?');
   await expect(boton(page, 'Tomada ahora')).toHaveCount(0);
@@ -287,7 +287,7 @@ test('en «cada 12 horas», decir que la de ayer no se tomó deja a la vista la 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.clock.fastForward('13:00:00');
-  await page.locator('.antes .linea').click();
+  await page.getByRole('button', { name: /^Pendiente de otro día/ }).click();
   await expect(page.getByRole('dialog')).toContainText('¿Se tomó ayer a las 20:00?');
   await boton(page, 'No se tomó').click();
   await expect(page.locator('.antes')).toHaveCount(0);

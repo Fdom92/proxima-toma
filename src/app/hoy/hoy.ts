@@ -10,7 +10,7 @@ import { textoToma } from '../comun/textos';
 import { tocaCopia } from '../datos/copia';
 import { directas } from '../dominio/apuntar';
 import { textoGrados } from '../dominio/temperatura';
-import { inicioDia, textoDuracion, textoFecha, textoHora } from '../dominio/tiempo';
+import { inicioDia, textoDia, textoDuracion, textoFecha, textoHora } from '../dominio/tiempo';
 import { resumen } from '../dominio/tomas';
 import { Medicina, Persona, Toma } from '../dominio/tipos';
 import { Estado } from '../estado/estado';
@@ -83,6 +83,15 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
         (ver)="viendoPersonas.set(true)"
         (editar)="persona.set({ editar: $event })"
       />
+      @if (estado.antes().length) {
+        <button type="button" class="plegar antes" (click)="abrir(estado.antes())">
+          <span
+            ><b>{{ estado.antes().length > 1 ? 'Pendientes de otros días' : 'Pendiente de otro día' }}</b
+            ><small>{{ deAntes() }}</small></span
+          >
+          <pt-icono cual="derecha" [tam]="18" />
+        </button>
+      }
       <pt-reloj
         [tomas]="estado.hoy()"
         [persona]="estado.persona()"
@@ -96,14 +105,6 @@ import { PtTemperaturas } from '../temperatura/temperaturas';
       }
       @if (!estado.medicinas().length) {
         <p class="manana">Añade medicación para verla en el reloj.</p>
-      }
-      @if (estado.antes().length) {
-        <section class="antes">
-          <h3>Sin apuntar de antes</h3>
-          @for (t of estado.antes(); track t.medicina.id + t.hora) {
-            <pt-linea [toma]="t" [tarde]="true" [conDia]="true" (abrir)="abrir([$event])" />
-          }
-        </section>
       }
       <div class="accesos">
         <button
@@ -230,6 +231,14 @@ export class PtHoy {
     if (!ultima) return 'Sin apuntar';
     return `${textoGrados(ultima.grados)}, hace ${textoDuracion(this.estado.ahora() - ultima.hora).replace(/ h .*/, ' h')}`;
   });
+  protected readonly deAntes = computed(() => {
+    const [t, ...mas] = this.estado.antes();
+    if (!t) return '';
+    if (mas.length) return `${mas.length + 1} tomas sin apuntar`;
+    const nombre = this.estado.buscarPersona(t.medicina.personaId)?.nombre;
+    const ahora = this.estado.ahora();
+    return `${textoToma(t, nombre, this.estado.personas().length > 1)}, ${textoDia(t.hora, ahora)} a las ${textoHora(t.hora)}`;
+  });
   protected readonly manana = computed(() => {
     const t = this.estado.manana();
     if (!t) return '';
@@ -262,8 +271,8 @@ export class PtHoy {
   protected abrirCentro(): void {
     const c = this.estado.centro();
     if (c.tipo === 'repetible') this.abrir([c.toma]);
-    else if (c.tipo !== 'listo')
-      this.abrir([...this.estado.antes(), ...this.estado.hoy().filter((t) => t.estado === 'toca')]);
+    else if (c.tipo === 'antes') this.abrir([c.toma]);
+    else if (c.tipo !== 'listo') this.abrir(this.estado.hoy().filter((t) => t.estado === 'toca'));
   }
 
   protected esDeAntes(t: Toma): boolean {
@@ -308,7 +317,7 @@ export class PtHoy {
   }
 
   protected tituloGrupo(g: Toma[]): string {
-    if (g.some((t) => this.esDeAntes(t))) return 'Sin apuntar';
+    if (g.some((t) => this.esDeAntes(t))) return 'Pendientes de otros días';
     const [a, b] = [textoHora(g[0].hora), textoHora(g.at(-1)!.hora)];
     return a === b ? `A las ${a}` : `De ${a} a ${b}`;
   }
